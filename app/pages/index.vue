@@ -6,7 +6,7 @@
     <div class="grid grid-cols-3 gap-4 max-w-4xl w-full">
       <AppStatCard>
         <div class="flex flex-col space-y-2">
-          <p class="text-dark text-sm font-medium">Total Revenue</p>
+          <p class="text-dark text-sm font-medium mb-4">TOTAL REVENUE</p>
           <div class="flex space-x-3">
             <Icon
               name="mdi:currency-usd"
@@ -22,7 +22,7 @@
 
       <AppStatCard>
         <div class="flex flex-col space-y-2">
-          <p class="text-dark text-sm font-medium">Active Users</p>
+          <p class="text-dark text-sm font-medium">CUSTOMERS</p>
           <div class="flex space-x-3">
             <Icon
               name="majesticons:user"
@@ -36,7 +36,7 @@
 
       <AppStatCard>
         <div class="flex flex-col space-y-2">
-          <p class="text-dark text-sm font-medium">Orders</p>
+          <p class="text-dark text-sm font-medium">ACTIVE ORDERS</p>
           <div class="flex space-x-3">
             <Icon
               name="mdi:shopping"
