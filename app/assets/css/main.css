@@ -1,0 +1,13 @@
+@import url('@picocss/pico/css/pico.min.css');
+@import './base.css';
+body{
+    box-sizing: border-box;
+    margin: 0;
+}
+
+.bg-primary { background-color: var(--color-primary); }
+.bg-secondary { background-color: var(--color-secondary); }
+.text-primary { color: var(--color-text-dark); }
+.text-secondary { color: var(--color-text-light); }
+.icon-primary{color: var(--color-text-light);}
+.icon-secondary{color: var(--color-text-dark);}
