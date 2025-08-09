@@ -1,3 +1,5 @@
 <template>
-    <div>DASHBOARD HERE</div>
+    <div class="container">
+        <div>DASHBOARD HERE</div>
+    </div>
 </template>

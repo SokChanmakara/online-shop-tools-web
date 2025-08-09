@@ -1,13 +1,36 @@
+/* main.css */
 @import url('@picocss/pico/css/pico.min.css');
 @import './base.css';
-body{
-    box-sizing: border-box;
-    margin: 0;
+
+body {
+  box-sizing: border-box;
+  margin: 0;
+  background-color: white; /* default background */
+  color: var(--color-text-dark); /* default text color */
 }
 
-.bg-primary { background-color: var(--color-primary); }
-.bg-secondary { background-color: var(--color-secondary); }
-.text-primary { color: var(--color-text-dark); }
-.text-secondary { color: var(--color-text-light); }
-.icon-primary{color: var(--color-text-light);}
-.icon-secondary{color: var(--color-text-dark);}
+/* Background utilities */
+.bg-primary { background-color: var(--color-primary) !important; }
+.bg-primary-light { background-color: var(--color-primary-light) !important; }
+.bg-secondary { background-color: var(--color-secondary) !important; }
+.bg-secondary-light { background-color: var(--color-secondary-light) !important; }
+.bg-accent { background-color: var(--color-accent) !important; }
+.bg-accent-light { background-color: var(--color-accent-light) !important; }
+
+/* Text utilities */
+.text-primary { color: var(--color-primary) !important; }
+.text-primary-light { color: var(--color-primary-light) !important; }
+.text-secondary { color: var(--color-secondary) !important; }
+.text-secondary-light { color: var(--color-secondary-light) !important; }
+.text-dark { color: var(--color-text-dark) !important; }
+.text-light { color: var(--color-text-light) !important; }
+.text-accent { color: var(--color-accent) !important; }
+.text-accent-light { color: var(--color-accent-light) !important; }
+
+/* Icon utilities (for SVG, font icons, etc.) */
+.icon-primary { color: var(--color-primary) !important; }
+.icon-secondary { color: var(--color-secondary) !important; }
+.icon-light { color: var(--color-text-light) !important; }
+.icon-dark { color: var(--color-text-dark) !important; }
+.icon-accent { color: var(--color-accent) !important; }
+.icon-accent-light { color: var(--color-accent-light) !important; }
