@@ -1,8 +1,8 @@
 <template>
-  <div class="w-full">
+  <div class="w-full pl-20 pr-20">
     <!-- Stats Section -->
     <h1 class="text-2xl font-bold text-dark mb-6">Dashboard</h1>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-12">
       <AppStatCard v-for="(stat, index) in stats" :key="index">
         <div class="flex flex-col space-y-2">
           <p class="text-dark text-sm font-medium mb-4">{{ stat.title }}</p>
@@ -19,14 +19,14 @@
 
     <!-- Quick Action Section -->
     <h1 class="text-2xl font-bold text-dark mb-6">Quick Action</h1>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-11">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
       <AppQuickAction v-for="(action, index) in actions" :key="index">
         <!-- Icon Circle -->
         <div
-          class="w-10 h-10 flex items-center justify-center rounded-full mb-4"
+          class="w-12 h-12 flex items-center justify-center rounded-full mb-4"
           :class="action.iconBg"
         >
-          <Icon :name="action.icon" class="text-white" size="20" />
+          <Icon :name="action.icon" class="w-6 h-6 text-blue-500" size="20" />
         </div>
 
         <!-- Title -->
@@ -41,34 +41,85 @@
 
         <!-- Button -->
         <div
-          class="bg-blue-500 text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-blue-600 active:scale-95 hover:-translate-y-1 transition-all duration-200"
+          class="bg-blue-500 text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-blue-600 active:scale-95 hover:-translate-y-1 transition-all duration-100"
         >
           {{ action.buttonText }}
         </div>
       </AppQuickAction>
     </div>
+
+    <!-- SUMMARY CARDS -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+      <AppSummaryCard
+        v-for="(summary, index) in summarys"
+        :key="index"
+        class="flex flex-col justify-between h-full"
+      >
+        <div class="flex flex-col gap-3 p-4 w-full h-full">
+          <!-- Title + Icon Row -->
+          <div class="flex justify-between items-center w-full">
+            <h2 class="text-lg font-semibold text-gray-800">
+              {{ summary.title }}
+            </h2>
+            <Icon :name="summary.icon" class="w-6 h-6 text-blue-500" />
+          </div>
+
+          <!-- Description -->
+          <p class="text-gray-600 text-sm flex-grow">
+            {{ summary.description }}
+          </p>
+
+          <!-- Button -->
+          <div
+            class="bg-blue-500 text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-blue-600 active:scale-95 hover:-translate-y-1 transition-all duration-100 text-center"
+          >
+            {{ summary.buttonText }}
+          </div>
+        </div>
+      </AppSummaryCard>
+    </div>
   </div>
 </template>
 
 <script setup>
+const summarys = [
+  {
+    icon: "majesticons:message-line",
+    title: "Chat Summary",
+    description: "recent customer interactions and support tickets",
+    buttonText: "View Details",
+  },
+  {
+    icon: "majesticons:shopping-cart-line",
+    title: "Order Summary",
+    description: "Latest orders and fulfillment status updates",
+    buttonText: "View Orders",
+  },
+  {
+    icon: "majesticons:box-line",
+    title: "Inventory Summary",
+    description: "Stock levels and product performance metrics",
+    buttonText: "Manage Inventory",
+  },
+];
 const actions = [
   {
     icon: "ep:plus",
-    iconBg: "bg-blue-500",
+    iconBg: "bg-blue-100",
     title: "Create Post",
     description: "Share updates about your product and engage with customers",
     buttonText: "Get Started",
   },
   {
     icon: "majesticons:phone",
-    iconBg: "bg-blue-500",
+    iconBg: "bg-blue-100",
     title: "Contact Supplier",
     description: "Reach out to Suppliers for inventory management",
     buttonText: "Get Started",
   },
   {
     icon: "material-symbols-light:book-ribbon",
-    iconBg: "bg-blue-500",
+    iconBg: "bg-blue-100",
     title: "Generate Report",
     description: "Create detailed analytics and accounting reports",
     buttonText: "Get Started",
