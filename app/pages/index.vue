@@ -1,52 +1,56 @@
 <template>
-  <div class="flex flex-col items-center justify-start min-h-screen w-full p-4">
-    <div class="mb-10">
-      <h1 class="text-primary">DASHBOARD</h1>
-    </div>
-    <div class="grid grid-cols-3 gap-4 max-w-4xl w-full">
-      <AppStatCard>
+  <div class="w-full">
+    <h1 class="text-2xl font-bold text-dark mb-6">Dashboard</h1>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <AppStatCard v-for="(stat, index) in stats" :key="index">
         <div class="flex flex-col space-y-2">
-          <p class="text-dark text-sm font-medium mb-4">TOTAL REVENUE</p>
-          <div class="flex space-x-3">
-            <Icon
-              name="mdi:currency-usd"
-              class="text-green-600 text-2xl flex-shrink-0"
-            />
-            <span class="text-dark text-2xl font-bold leading-none"
-              >12,000</span
-            >
+          <p class="text-dark text-sm font-medium mb-4">{{ stat.title }}</p>
+          <div class="flex items-center space-x-2">
+            <Icon :name="stat.icon" :class="stat.iconClass" />
+            <span class="text-dark text-2xl font-bold leading-none">
+              {{ stat.value }}
+            </span>
           </div>
-          <p class="text-green-600 text-sm">+ 12% from last month</p>
-        </div>
-      </AppStatCard>
-
-      <AppStatCard>
-        <div class="flex flex-col space-y-2">
-          <p class="text-dark text-sm font-medium">CUSTOMERS</p>
-          <div class="flex space-x-3">
-            <Icon
-              name="majesticons:user"
-              class="text-blue-600 text-2xl flex-shrink-0"
-            />
-            <span class="text-dark text-2xl font-bold leading-none">2,350</span>
-          </div>
-          <p class="text-green-600 text-sm">+ 5% from last month</p>
-        </div>
-      </AppStatCard>
-
-      <AppStatCard>
-        <div class="flex flex-col space-y-2">
-          <p class="text-dark text-sm font-medium">ACTIVE ORDERS</p>
-          <div class="flex space-x-3">
-            <Icon
-              name="mdi:shopping"
-              class="text-orange-600 text-2xl flex-shrink-0"
-            />
-            <span class="text-dark text-2xl font-bold leading-none">1,234</span>
-          </div>
-          <p class="text-red-500 text-sm">- 2% from last month</p>
+          <p :class="stat.changeClass">{{ stat.change }}</p>
         </div>
       </AppStatCard>
     </div>
   </div>
 </template>
+
+<script setup>
+const stats = [
+  {
+    title: "TOTAL REVENUE",
+    icon: "mdi:currency-usd",
+    iconClass: "text-green-600 text-2xl flex-shrink-0",
+    value: "12,000",
+    change: "+ 12% from last month",
+    changeClass: "text-green-600 text-sm",
+  },
+  {
+    title: "CUSTOMERS",
+    icon: "majesticons:user",
+    iconClass: "text-blue-600 text-2xl flex-shrink-0",
+    value: "2,350",
+    change: "+ 5% from last month",
+    changeClass: "text-green-600 text-sm",
+  },
+  {
+    title: "ACTIVE ORDERS",
+    icon: "mdi:shopping",
+    iconClass: "text-orange-600 text-2xl flex-shrink-0",
+    value: "1,234",
+    change: "- 2% from last month",
+    changeClass: "text-red-600 text-sm",
+  },
+  {
+    title: "TOTAL PRODUCTS",
+    icon: "mdi:package-variant",
+    iconClass: "text-purple-600 text-2xl flex-shrink-0",
+    value: "456",
+    change: "+ 8% from last month",
+    changeClass: "text-green-600 text-sm",
+  },
+];
+</script>

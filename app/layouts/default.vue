@@ -1,8 +1,8 @@
 <template>
   <div class="flex min-h-screen">
     <AppSideBar />
-    <div class="flex-1 flex justify-center">
+    <main class="flex-1 p-6 bg-gray-50">
       <slot />
-    </div>
+    </main>
   </div>
 </template>
