@@ -1,18 +1,26 @@
 <template>
-  <div class="w-full pl-20 pr-20">
+  <div class="w-full px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20">
     <!-- Stats Section -->
-    <h1 class="text-2xl font-bold text-dark mb-6">Dashboard</h1>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-12">
+    <h1 class="text-xl sm:text-2xl font-bold text-dark mb-4 sm:mb-6">
+      Dashboard
+    </h1>
+    <div
+      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-12"
+    >
       <AppStatCard v-for="(stat, index) in stats" :key="index">
         <div class="flex flex-col space-y-2">
-          <p class="text-dark text-sm font-medium mb-4">{{ stat.title }}</p>
+          <p class="text-dark text-xs sm:text-sm font-medium mb-2 sm:mb-4">
+            {{ stat.title }}
+          </p>
           <div class="flex items-center space-x-2">
             <Icon :name="stat.icon" :class="stat.iconClass" />
-            <span class="text-dark text-2xl font-bold leading-none">
+            <span class="text-dark text-xl sm:text-2xl font-bold leading-none">
               {{ stat.value }}
             </span>
           </div>
-          <p :class="stat.changeClass">{{ stat.change }}</p>
+          <p :class="stat.changeClass" class="text-xs sm:text-sm">
+            {{ stat.change }}
+          </p>
         </div>
       </AppStatCard>
     </div>
