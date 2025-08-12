@@ -15,28 +15,28 @@
     <!--SIDEBAR OPTIONS -->
     <div class="sidebar-menu">
       <div
-        class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary"
+        class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 transition-colors duration-200 cursor-pointer"
       >
         <Icon name="majesticons:dashboard-line" class="text-light w-4 h-4" />
         <span class="text-light text-sm font-medium"> DASHBOARD </span>
       </div>
 
       <div
-        class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary"
+        class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 transition-colors duration-200 cursor-pointer"
       >
         <Icon name="majesticons:video-plus" class="text-light w-4 h-4" />
         <span class="text-light text-sm font-medium"> CREATE POST </span>
       </div>
 
       <div
-        class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary"
+        class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 transition-colors duration-200 cursor-pointer"
       >
         <Icon name="majesticons:analytics" class="text-light w-4 h-4" />
         <span class="text-light text-sm font-medium"> CHAT SUMMARY </span>
       </div>
 
       <div
-        class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary"
+        class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 transition-colors duration-200 cursor-pointer"
       >
         <Icon
           name="material-symbols-light:delivery-truck-speed-rounded"
@@ -46,7 +46,7 @@
       </div>
 
       <div
-        class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary"
+        class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 transition-colors duration-200 cursor-pointer"
       >
         <Icon
           name="material-symbols-light:calculate"
@@ -56,7 +56,7 @@
       </div>
 
       <div
-        class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary"
+        class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 transition-colors duration-200 cursor-pointer"
       >
         <Icon name="majesticons:phone-retro" class="text-light w-4 h-4" />
         <span class="text-light text-sm font-medium"> CONTACT SUPPLIER </span>
