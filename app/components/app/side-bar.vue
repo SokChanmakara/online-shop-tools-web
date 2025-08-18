@@ -9,32 +9,39 @@
           class="w-10 h-10 rounded-md"
         />
       </div>
-      <div class="text-light self-center">SUPER TOOL</div>
+      <div class="text-light self-center font-Poppins">Shoppio</div>
     </div>
 
     <!--SIDEBAR OPTIONS -->
     <div class="sidebar-menu">
+      <NuxtLink to="/">
       <div
         class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1 transition-all duration-200 cursor-pointer"
       >
         <Icon name="majesticons:dashboard-line" class="text-light w-4 h-4" />
-        <span class="text-light text-sm font-medium"> DASHBOARD </span>
+        <span class="text-light text-sm font-medium font-OpenSans"> DASHBOARD </span>
       </div>
+    </NuxtLink>
 
+      <NuxtLink to="/create_post">
       <div
         class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1 transition-all duration-200 cursor-pointer"
       >
         <Icon name="majesticons:video-plus" class="text-light w-4 h-4" />
-        <span class="text-light text-sm font-medium"> CREATE POST </span>
+        <span class="text-light text-sm font-medium font-OpenSans"> CREATE POST </span>
       </div>
+    </NuxtLink>
 
+    <NuxtLink to="/chat_summary">
       <div
         class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1 transition-all duration-200 cursor-pointer"
       >
         <Icon name="majesticons:analytics" class="text-light w-4 h-4" />
         <span class="text-light text-sm font-medium"> CHAT SUMMARY </span>
       </div>
-
+    </NuxtLink>
+    
+    <NuxtLink to="/delivery_page">
       <div
         class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1 transition-all duration-200 cursor-pointer"
       >
@@ -44,7 +51,8 @@
         />
         <span class="text-light text-sm font-medium"> DELIVERY </span>
       </div>
-
+    </NuxtLink>
+    <NuxtLink to="/accounting">
       <div
         class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1 transition-all duration-200 cursor-pointer"
       >
@@ -54,13 +62,15 @@
         />
         <span class="text-light text-sm font-medium"> ACCOUNTING </span>
       </div>
-
+    </NuxtLink>
+    <NuxtLink to="/contact_supplier">
       <div
         class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1 transition-all duration-200 cursor-pointer"
       >
         <Icon name="majesticons:phone-retro" class="text-light w-4 h-4" />
         <span class="text-light text-sm font-medium"> CONTACT SUPPLIER </span>
       </div>
+    </NuxtLink>
     </div>
   </div>
 

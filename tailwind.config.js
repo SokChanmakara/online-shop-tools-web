@@ -11,7 +11,7 @@ export default {
   theme: {
     extend: {},
     fontFamily: {
-      Montserrat: "Montserrat, sans-serif",
+      Poppins: ["Poppins", "sans-serif"],
     },
   },
   plugins: [],

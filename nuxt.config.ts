@@ -13,12 +13,12 @@ export default defineNuxtConfig({
     mode: 'css',
     cssLayer: 'base'
   },
-  tailwindcss: {
+  tailwindcss: { 
     exposeConfig: true,
   },
   googleFonts: {
     families: {
-      Montserrat: true,
+      Poppins: true,
     },
   },
 });

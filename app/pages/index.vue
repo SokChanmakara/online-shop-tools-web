@@ -144,7 +144,7 @@ const stats = [
   },
   {
     title: "CUSTOMERS",
-    icon: "majesticons:user",
+    icon: "line-md:account",
     iconClass: "text-blue-600 text-2xl flex-shrink-0",
     value: "2,350",
     change: "+ 5% from last month",
