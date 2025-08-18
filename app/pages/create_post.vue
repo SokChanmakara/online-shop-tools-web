@@ -1,3 +1,3 @@
 <template>
-    <div>Create post page</div>
+    <div>Create post here</div>
 </template>
