@@ -1,6 +1,12 @@
+<script setup lang="ts">
+import { NuxtLink } from '#components';
+
+</script>
+
 <template>
   <!-- Desktop Sidebar -->
   <div class="hidden lg:flex flex-col w-64 justify-start bg-secondary">
+    <NuxtLink to="/"> 
     <div class="flex justify-around p-5 mb-10">
       <div>
         <img
@@ -11,10 +17,11 @@
       </div>
       <div class="text-light self-center font-Poppins">Shoppio</div>
     </div>
+  </NuxtLink>
 
     <!--SIDEBAR OPTIONS -->
     <div class="sidebar-menu">
-      <NuxtLink to="/">
+      <NuxtLink to="/dashboard/">
       <div
         class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1 transition-all duration-200 cursor-pointer"
       >
@@ -23,7 +30,7 @@
       </div>
     </NuxtLink>
 
-      <NuxtLink to="/create_post">
+      <NuxtLink to="/media/create_post">
       <div
         class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1 transition-all duration-200 cursor-pointer"
       >
@@ -32,7 +39,7 @@
       </div>
     </NuxtLink>
 
-    <NuxtLink to="/chat_summary">
+    <NuxtLink to="/contentSummary/chat_summary">
       <div
         class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1 transition-all duration-200 cursor-pointer"
       >
@@ -41,7 +48,7 @@
       </div>
     </NuxtLink>
     
-    <NuxtLink to="/delivery_page">
+    <NuxtLink to="/delivery/delivery_page">
       <div
         class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1 transition-all duration-200 cursor-pointer"
       >
@@ -52,7 +59,7 @@
         <span class="text-light text-sm font-medium"> DELIVERY </span>
       </div>
     </NuxtLink>
-    <NuxtLink to="/accounting">
+    <NuxtLink to="/accounting/accounting_page">
       <div
         class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1 transition-all duration-200 cursor-pointer"
       >
@@ -63,7 +70,7 @@
         <span class="text-light text-sm font-medium"> ACCOUNTING </span>
       </div>
     </NuxtLink>
-    <NuxtLink to="/contact_supplier">
+    <NuxtLink to="/contactSupplier/contact_supplier">
       <div
         class="opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1 transition-all duration-200 cursor-pointer"
       >
