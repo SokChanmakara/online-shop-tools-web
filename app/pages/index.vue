@@ -1,5 +1,37 @@
 <template>
   <div class="w-full px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20">
+    <!-- Welcome Section for Authenticated Users -->
+    <div v-if="isLoggedIn && user" class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+      <div class="flex items-center space-x-3">
+        <img
+          v-if="user.picture"
+          :src="user.picture"
+          :alt="user.name"
+          class="w-12 h-12 rounded-full"
+        />
+        <div>
+          <h2 class="text-lg font-semibold text-blue-900">Welcome back, {{ user.name }}!</h2>
+          <p class="text-sm text-blue-700">Logged in via {{ user.provider }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Auth Demo Section for Non-Authenticated Users -->
+    <div v-else class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-yellow-900">Ready to get started?</h2>
+          <p class="text-sm text-yellow-700">Sign in with Facebook to access all features</p>
+        </div>
+        <NuxtLink
+          to="/login"
+          class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+        >
+          Sign In
+        </NuxtLink>
+      </div>
+    </div>
+
     <!-- Stats Section -->
     <h1 class="text-xl sm:text-2xl font-bold text-dark mb-4 sm:mb-6">
       Dashboard
@@ -90,6 +122,11 @@
 </template>
 
 <script setup>
+// @ts-nocheck
+// Auth composable
+import { useAuth } from '../composables/useAuth'
+const { user, isLoggedIn } = useAuth()
+
 const summarys = [
   {
     icon: "majesticons:message-line",

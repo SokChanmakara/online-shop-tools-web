@@ -21,4 +21,9 @@ export default defineNuxtConfig({
       Poppins: true,
     },
   },
+  runtimeConfig: {
+    public: {
+      w: process.env.FACEBOOK_APP_ID 
+    }
+  }
 });
