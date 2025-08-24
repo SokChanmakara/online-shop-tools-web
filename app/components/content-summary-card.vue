@@ -1,170 +1,284 @@
 <template>
-  <div class="order-card">
-    <div class="user-header">
-      <div class="avatar"></div>
-      <span class="username">{{ username }}</span>
-    </div>
-
-    <div 
-      class="order-item" 
-      v-for="(content, index) in contents" 
-      :key="index"
-    >
-      <div class="order-header">
-        <div class="order-info">
-          <p class="product">
-            {{ content.product }} × {{ content.quantity }}
-            <a :href="content.link" target="_blank" class="post-link">Link to Post ↗</a>
-          </p>
-          <p class="phone">Phone Number: {{ content.phone }}</p>
-          <p class="location">Location: {{ content.location }}</p>
+  <div class="buyer-card" :class="cardBorderClass">
+    <div class="card-header">
+      <div class="buyer-info">
+        <div class="avatar">
+          <Icon icon="mdi:account" width="20" height="20" />
         </div>
-
-        <div class="actions">
-          <select class="deliver-select" @change="handleSelect($event.target.value, content)">
-            <option disabled selected>Status</option>
-            <option value="accept">Accept</option>
-            <option value="preparing">Preparing</option>
-            <option value="finished">Finished</option>
-            <option value="reject">Reject</option>
-          </select>
-          <button class="dropdown-btn" @click="toggleDropdown(index)">
-            <Icon :icon="openDropdown === index ? 'mdi:chevron-up' : 'mdi:chevron-down'" width="20" height="20" />
-          </button>
+        <div>
+          <h3 class="buyer-name">{{ buyer.buyerName }}</h3>
+          <p class="timestamp">{{ formatTimestamp(buyer.timestamp) }}</p>
         </div>
       </div>
+      <div class="status-indicator" :class="statusClass">
+        <Icon :icon="statusIcon" width="16" height="16" />
+      </div>
+    </div>
 
-      <div v-if="openDropdown === index" class="order-info">
-        <p class="ordered-at">Ordered at: {{ content.orderedAt }}</p>
-        <p class="message">Original message: {{ shortener(content.message) }}  
-          <a :href="content.orign" target="_blank" class="post-link">more ↗</a>
-        </p>
+    <div class="buyer-details">
+      <div class="detail-item">
+        <Icon icon="mdi:package-variant" width="16" height="16" class="detail-icon" />
+        <span class="detail-label">Product:</span>
+        <span class="detail-value" :class="{ 'missing': !buyer.productName }">
+          {{ buyer.productName || 'Not specified' }}
+        </span>
       </div>
 
-      <hr v-if="index < contents.length - 1" />
+      <div class="detail-item">
+        <Icon icon="mdi:phone" width="16" height="16" class="detail-icon" />
+        <span class="detail-label">Phone:</span>
+        <span class="detail-value" :class="{ 'missing': !buyer.phoneNumber }">
+          {{ buyer.phoneNumber || 'Not provided' }}
+        </span>
+      </div>
+
+      <div class="detail-item">
+        <Icon icon="mdi:map-marker" width="16" height="16" class="detail-icon" />
+        <span class="detail-label">Location:</span>
+        <span class="detail-value" :class="{ 'missing': !buyer.location }">
+          {{ buyer.location || 'Not provided' }}
+        </span>
+      </div>
     </div>
-    <button class="contact-btn" @click="$emit('contact', order)">Contact Customer</button>
+
+    <div class="message-section" v-if="buyer.message">
+      <h4 class="message-title">Original Message:</h4>
+      <p class="message-text">{{ buyer.message }}</p>
+    </div>
+
+    <div class="card-actions">
+      <button 
+        v-if="!buyer.isComplete" 
+        class="contact-btn warning"
+        @click="$emit('contact', buyer)"
+      >
+        <Icon icon="mdi:message-text" width="16" height="16" />
+        Contact Buyer
+      </button>
+      <button 
+        v-else 
+        class="contact-btn success"
+        @click="$emit('contact', buyer)"
+      >
+        <Icon icon="line-md:facebook" width="16" height="16" />
+        Contact via Facebook
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed } from "vue";
 import { Icon } from "@iconify/vue";
 
 const props = defineProps({
-  username: { type: String, required: true },
-  contents: { type: Array, required: true }
+  buyer: { type: Object, required: true }
 });
 
-// const emit = defineEmits(['accept', 'preparing', 'finished', 'reject', 'contact']);
-const openDropdown = ref(null);
+defineEmits(['contact']);
 
-function toggleDropdown(index) {
-  openDropdown.value = openDropdown.value === index ? null : index;
-}
+// Use the buyers composable for formatting
+const { formatTimestamp } = useBuyers()
 
-// function handleSelect(action, order) {
-//   if (action === 'accept') emit('accept', order);
-//   if (action === 'preparing') emit('preparing', order);
-//   if (action === 'finished') emit('finished', order);
-//   if (action === 'reject') emit('reject', order);
-// }
+// Computed properties for styling and status
+const cardBorderClass = computed(() => {
+  return props.buyer.isComplete ? 'border-complete' : 'border-incomplete'
+})
 
-function shortener(message) {
-    return message.split(' ').splice(0, 8).join(' ') + (message.split(' ').length > 8 ? '...' : '');
-}
+const statusClass = computed(() => {
+  return props.buyer.isComplete ? 'status-complete' : 'status-incomplete'
+})
+
+const statusIcon = computed(() => {
+  return props.buyer.isComplete ? 'mdi:check-circle' : 'mdi:alert-circle'
+})
 </script>
 
 <style scoped>
-.order-card {
+.buyer-card {
   background: #fff;
   border-radius: 12px;
-  padding: 16px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
-  max-width: 550px;
-  max-height: 386px;
-  font-family: Monserret, sans-serif;
-  margin-bottom: 12px;
-  overflow: scroll;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  border: 2px solid transparent;
+  transition: all 0.3s ease;
+  font-family: 'Inter', sans-serif;
+  min-height: 300px;
 }
 
-.user-header {
-  display: flex;
-  align-items: center;
-  margin-bottom: 12px;
+.buyer-card:hover {
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  transform: translateY(-2px);
 }
 
-.avatar {
-  width: 32px;
-  height: 32px;
-  background: #ddd;
-  border-radius: 50%;
-  margin-right: 8px;
+.border-complete {
+  border-color: #10b981; /* Green border for complete info */
 }
 
-.username {
-  font-weight: 600;
+.border-incomplete {
+  border-color: #ef4444; /* Red border for incomplete info */
 }
 
-.order-item {
-  margin-bottom: 12px;
-}
-
-.order-header {
+.card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  margin-bottom: 16px;
 }
 
-.order-info p {
-  margin: 2px 0;
+.buyer-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+}
+
+.buyer-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 0;
+}
+
+.timestamp {
+  font-size: 12px;
+  color: #6b7280;
+  margin: 2px 0 0 0;
+}
+
+.status-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.status-complete {
+  background-color: #dcfce7;
+  color: #16a34a;
+}
+
+.status-incomplete {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.buyer-details {
+  margin-bottom: 16px;
+}
+
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 0;
+}
+
+.detail-icon {
+  color: #6b7280;
+  flex-shrink: 0;
+}
+
+.detail-label {
+  font-weight: 500;
+  color: #374151;
+  min-width: 60px;
   font-size: 14px;
 }
 
-.post-link {
-  color: #1976d2;
-  font-size: 13px;
-  margin-left: 4px;
-  text-decoration: none;
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.deliver-select {
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  padding: 4px 8px;
+.detail-value {
+  color: #1f2937;
   font-size: 14px;
+  flex: 1;
 }
 
-.dropdown-btn {
-  border: none;
-  background: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
+.detail-value.missing {
+  color: #ef4444;
+  font-style: italic;
 }
 
-.order-extra {
-  margin-top: 10px;
+.message-section {
+  background-color: #f8fafc;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.message-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  margin: 0 0 6px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.message-text {
+  font-size: 14px;
+  color: #374151;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.card-actions {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
 }
 
 .contact-btn {
-  background: #fff;
-  border: 1px solid #ddd;
+  width: 100%;
+  padding: 10px 16px;
   border-radius: 8px;
-  padding: 6px 12px;
-  cursor: pointer;
+  border: none;
   font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
 }
 
-hr {
-  border: none;
-  border-top: 1px solid #eee;
-  margin: 12px 0;
+.contact-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.contact-btn.success {
+  background-color: #3b5998;
+  color: white;
+}
+
+.contact-btn.success:hover:not(:disabled) {
+  background-color: #8be5ff;
+}
+
+.contact-btn.warning {
+  background-color: #f59e0b;
+  color: white;
+}
+
+.contact-btn.warning:hover:not(:disabled) {
+  background-color: #d97706;
+}
+
+.contact-btn:disabled {
+  background-color: #e5e7eb;
+  color: #9ca3af;
 }
 </style>
