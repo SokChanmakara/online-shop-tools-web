@@ -10,40 +10,89 @@
           <p class="timestamp">{{ formatTimestamp(buyer.timestamp) }}</p>
         </div>
       </div>
-      <div class="status-indicator" :class="statusClass">
-        <Icon :icon="statusIcon" width="16" height="16" />
+      <div class="status-indicators">
+        <div class="status-indicator" :class="statusClass">
+          <Icon :icon="statusIcon" width="16" height="16" />
+        </div>
+        <div v-if="buyer.buyerIntent" class="intent-indicator" :class="intentClass">
+          <Icon :icon="intentIcon" width="14" height="14" />
+          <span class="intent-text">{{ buyer.buyerIntent }}</span>
+        </div>
       </div>
     </div>
 
     <div class="buyer-details">
-      <div class="detail-item">
-        <Icon icon="mdi:package-variant" width="16" height="16" class="detail-icon" />
-        <span class="detail-label">Product:</span>
-        <span class="detail-value" :class="{ 'missing': !buyer.productName }">
-          {{ buyer.productName || 'Not specified' }}
-        </span>
-      </div>
+      <!-- AI Analyzed Information -->
+      <div class="analysis-section">
+        <div class="detail-item">
+          <Icon icon="mdi:package-variant" width="16" height="16" class="detail-icon" />
+          <span class="detail-label">Product:</span>
+          <span class="detail-value" :class="{ 'missing': !buyer.analyzedProduct }">
+            {{ buyer.analyzedProduct || 'Not detected' }}
+          </span>
+          <span v-if="buyer.analyzedProductConfidence" class="confidence-badge">
+            {{ Math.round(buyer.analyzedProductConfidence * 100) }}%
+          </span>
+        </div>
 
-      <div class="detail-item">
-        <Icon icon="mdi:phone" width="16" height="16" class="detail-icon" />
-        <span class="detail-label">Phone:</span>
-        <span class="detail-value" :class="{ 'missing': !buyer.phoneNumber }">
-          {{ buyer.phoneNumber || 'Not provided' }}
-        </span>
-      </div>
+        <div class="detail-item">
+          <Icon icon="mdi:account" width="16" height="16" class="detail-icon" />
+          <span class="detail-label">Name:</span>
+          <span class="detail-value" :class="{ 'missing': !buyer.analyzedName }">
+            {{ buyer.analyzedName || 'Not detected' }}
+          </span>
+          <span v-if="buyer.analyzedNameConfidence" class="confidence-badge">
+            {{ Math.round(buyer.analyzedNameConfidence * 100) }}%
+          </span>
+        </div>
 
-      <div class="detail-item">
-        <Icon icon="mdi:map-marker" width="16" height="16" class="detail-icon" />
-        <span class="detail-label">Location:</span>
-        <span class="detail-value" :class="{ 'missing': !buyer.location }">
-          {{ buyer.location || 'Not provided' }}
-        </span>
+        <div class="detail-item">
+          <Icon icon="mdi:map-marker" width="16" height="16" class="detail-icon" />
+          <span class="detail-label">Location:</span>
+          <span class="detail-value" :class="{ 'missing': !buyer.analyzedLocation }">
+            {{ buyer.analyzedLocation || 'Not detected' }}
+          </span>
+          <span v-if="buyer.analyzedLocationConfidence" class="confidence-badge">
+            {{ Math.round(buyer.analyzedLocationConfidence * 100) }}%
+          </span>
+        </div>
+
+        <div class="detail-item">
+          <Icon icon="mdi:phone" width="16" height="16" class="detail-icon" />
+          <span class="detail-label">Phone:</span>
+          <span class="detail-value" :class="{ 'missing': !buyer.phoneNumber }">
+            {{ buyer.phoneNumber || 'Not provided' }}
+          </span>
+        </div>
       </div>
     </div>
 
-    <div class="message-section" v-if="buyer.message">
-      <h4 class="message-title">Original Message:</h4>
-      <p class="message-text">{{ buyer.message }}</p>
+    <!-- Messages Section -->
+    <div class="messages-container">
+      <!-- Original Message -->
+      <div class="message-section original-message" v-if="buyer.message">
+        <h4 class="message-title">
+          <Icon icon="mdi:message-text" width="14" height="14" />
+          Original Message
+        </h4>
+        <p class="message-text">{{ buyer.message }}</p>
+      </div>
+
+      <!-- AI Analyzed Message -->
+      <div class="message-section analyzed-message" v-if="buyer.analyzedMessage">
+        <h4 class="message-title">
+          <Icon icon="mdi:brain" width="14" height="14" />
+          AI Analysis
+        </h4>
+        <p class="message-text">{{ buyer.analyzedMessage }}</p>
+        <div v-if="buyer.buyerIntent" class="intent-analysis">
+          <span class="intent-label">Intent:</span>
+          <span class="intent-value" :class="intentClass">{{ buyer.buyerIntent }}</span>
+          <span v-if="buyer.confidence" class="confidence-badge">
+            {{ Math.round(buyer.confidence * 100) }}%
+          </span>
+        </div>
+      </div>
     </div>
 
     <div class="card-actions">
@@ -52,8 +101,8 @@
         class="contact-btn warning"
         @click="$emit('contact', buyer)"
       >
-        <Icon icon="mdi:message-text" width="16" height="16" />
-        Contact Buyer
+        <Icon icon="line-md:facebook" width="16" height="16" />
+        Contact Customer
       </button>
       <button 
         v-else 
@@ -77,20 +126,48 @@ const props = defineProps({
 
 defineEmits(['contact']);
 
-// Use the buyers composable for formatting
-const { formatTimestamp } = useBuyers()
+// Use the buyers composable for formatting and utilities
+const { formatTimestamp, getIntentColor, getIntentIcon } = useBuyers()
 
 // Computed properties for styling and status
 const cardBorderClass = computed(() => {
-  return props.buyer.isComplete ? 'border-complete' : 'border-incomplete'
+  // Check if AI analyzed data is complete
+  const hasAnalyzedData = props.buyer.analyzedProduct && 
+                          props.buyer.analyzedName && 
+                          props.buyer.analyzedLocation
+  return hasAnalyzedData ? 'border-complete' : 'border-incomplete'
 })
 
 const statusClass = computed(() => {
-  return props.buyer.isComplete ? 'status-complete' : 'status-incomplete'
+  const hasAnalyzedData = props.buyer.analyzedProduct && 
+                          props.buyer.analyzedName && 
+                          props.buyer.analyzedLocation
+  return hasAnalyzedData ? 'status-complete' : 'status-incomplete'
 })
 
 const statusIcon = computed(() => {
-  return props.buyer.isComplete ? 'mdi:check-circle' : 'mdi:alert-circle'
+  const hasAnalyzedData = props.buyer.analyzedProduct && 
+                          props.buyer.analyzedName && 
+                          props.buyer.analyzedLocation
+  return hasAnalyzedData ? 'mdi:check-circle' : 'mdi:alert-circle'
+})
+
+// Intent-based styling
+const intentClass = computed(() => {
+  return getIntentColor(props.buyer.buyerIntent)
+})
+
+const intentIcon = computed(() => {
+  return getIntentIcon(props.buyer.buyerIntent)
+})
+
+// Username extraction
+const username = computed(() => {
+  // Extract username from buyerName or provide fallback
+  if (props.buyer.buyerName && props.buyer.buyerName.includes(' ')) {
+    return props.buyer.buyerName.toLowerCase().replace(/\s+/g, '_')
+  }
+  return props.buyer.buyerName?.toLowerCase() || 'unknown_user'
 })
 </script>
 
@@ -132,6 +209,13 @@ const statusIcon = computed(() => {
   gap: 12px;
 }
 
+.status-indicators {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
 .avatar {
   width: 40px;
   height: 40px;
@@ -165,6 +249,21 @@ const statusIcon = computed(() => {
   border-radius: 50%;
 }
 
+.intent-indicator {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 12px;
+  background-color: rgba(0, 0, 0, 0.05);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.intent-text {
+  text-transform: capitalize;
+}
+
 .status-complete {
   background-color: #dcfce7;
   color: #16a34a;
@@ -176,15 +275,45 @@ const statusIcon = computed(() => {
 }
 
 .buyer-details {
+  margin-bottom: 20px;
+}
+
+.analysis-section, .profile-section {
   margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.analysis-section {
+  background-color: #f0f9ff;
+  border-color: #bae6fd;
+}
+
+.profile-section {
+  background-color: #f9fafb;
+  border-color: #d1d5db;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  margin: 0 0 12px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .detail-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
-  padding: 8px 0;
+  margin-bottom: 8px;
+  padding: 4px 0;
 }
 
 .detail-icon {
@@ -195,13 +324,13 @@ const statusIcon = computed(() => {
 .detail-label {
   font-weight: 500;
   color: #374151;
-  min-width: 60px;
-  font-size: 14px;
+  min-width: 70px;
+  font-size: 13px;
 }
 
 .detail-value {
   color: #1f2937;
-  font-size: 14px;
+  font-size: 13px;
   flex: 1;
 }
 
@@ -210,18 +339,45 @@ const statusIcon = computed(() => {
   font-style: italic;
 }
 
+.confidence-badge {
+  background-color: #dbeafe;
+  color: #1e40af;
+  padding: 2px 6px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  margin-left: 8px;
+}
+
+.messages-container {
+  margin-bottom: 16px;
+}
+
 .message-section {
   background-color: #f8fafc;
   border-radius: 8px;
   padding: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
+}
+
+.original-message {
+  background-color: #fff7ed;
+  border-left: 4px solid #f59e0b;
+}
+
+.analyzed-message {
+  background-color: #f0f9ff;
+  border-left: 4px solid #3b82f6;
 }
 
 .message-title {
-  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
   font-weight: 600;
   color: #6b7280;
-  margin: 0 0 6px 0;
+  margin: 0 0 8px 0;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -230,7 +386,29 @@ const statusIcon = computed(() => {
   font-size: 14px;
   color: #374151;
   line-height: 1.5;
-  margin: 0;
+  margin: 0 0 8px 0;
+}
+
+.intent-analysis {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.intent-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+}
+
+.intent-value {
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: capitalize;
 }
 
 .card-actions {
@@ -269,12 +447,12 @@ const statusIcon = computed(() => {
 }
 
 .contact-btn.warning {
-  background-color: #f59e0b;
+  background-color: #3b5998;
   color: white;
 }
 
 .contact-btn.warning:hover:not(:disabled) {
-  background-color: #d97706;
+  background-color: #199dc2;
 }
 
 .contact-btn:disabled {

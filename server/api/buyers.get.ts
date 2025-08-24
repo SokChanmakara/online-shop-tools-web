@@ -1,81 +1,156 @@
 export default defineEventHandler(async (event) => {
-  // Mock data for now - replace with actual backend API call
-  const mockBuyers = [
-    {
-      id: 1,
-      buyerName: "John Doe",
-      productName: "iPhone 15 Pro",
-      phoneNumber: "099 999 999",
-      location: "Phnom Penh",
-      message: "I'm interested in this iPhone. Is it still available? Can you deliver to Phnom Penh?",
-      timestamp: "2025-08-24T10:30:00Z"
-    },
-    {
-      id: 2,
-      buyerName: "Jane Smith", 
-      productName: "Samsung Galaxy S24",
-      phoneNumber: "",
-      location: "Siem Reap",
-      message: "How much for this phone? Can you deliver? I need it urgently.",
-      timestamp: "2025-08-24T11:15:00Z"
-    },
-    {
-      id: 3,
-      buyerName: "David Wilson",
-      productName: "",
-      phoneNumber: "012 345 678",
-      location: "",
-      message: "I want to buy this product. Please contact me as soon as possible.",
-      timestamp: "2025-08-24T12:00:00Z"
-    },
-    {
-      id: 4,
-      buyerName: "Sarah Brown",
-      productName: "MacBook Air M2",
-      phoneNumber: "098 765 432",
-      location: "Battambang",
-      message: "Is this laptop still available? I can pick it up tomorrow if the price is right.",
-      timestamp: "2025-08-24T13:45:00Z"
-    },
-    {
-      id: 5,
-      buyerName: "Michael Chen",
-      productName: "AirPods Pro",
-      phoneNumber: "077 888 999",
-      location: "",
-      message: "Are these genuine AirPods? Need verification before purchase.",
-      timestamp: "2025-08-24T14:20:00Z"
-    },
-    {
-      id: 6,
-      buyerName: "Lisa Wang",
-      productName: "",
-      phoneNumber: "",
-      location: "Kampong Cham",
-      message: "Interested in your products. Do you have any gaming laptops?",
-      timestamp: "2025-08-24T15:30:00Z"
-    }
-  ]
-
-  // Simulate API delay
-  await new Promise(resolve => setTimeout(resolve, 500))
-
-  // In a real application, you would:
-  // 1. Connect to your backend API
-  // 2. Fetch data from database
-  // 3. Apply AI analysis to determine buyer intent
-  // 4. Return processed data
-
+  const query = getQuery(event)
+  
+  // Get backend URL from environment variables or use default
+  const backendUrl = process.env.BACKEND_URL || 'http://localhost:3000'
+  
   try {
-    // Example of how you might call your backend API:
-    // const response = await $fetch('http://localhost:3001/api/buyers')
-    // return response
+    console.log(`🔗 Connecting to backend: ${backendUrl}/buyers/with-interactions`)
+    
+    // Call your NestJS backend API
+    const response = await $fetch(`${backendUrl}/buyers/with-interactions`, {
+      query: {
+        // Pass any query parameters from frontend to backend
+        ...query
+      },
+      // Add timeout and retry options
+      timeout: 10000, // 10 second timeout
+    }) as any[]
+
+    console.log(`✅ Backend response received: ${response?.length || 0} buyers`)
+
+    // Transform the backend response to match frontend expectations
+    const transformedBuyers = response.map((buyer: any) => {
+      // Extract the most recent message/interaction
+      const latestInteraction = buyer.rawData?.[0] || buyer.analyzedData?.[0]
+      const latestAnalyzed = buyer.analyzedData?.[0]
+      
+      return {
+        id: buyer.id,
+        buyerName: buyer.full_name || buyer.username || buyer.name || buyer.facebookName || 'Unknown Buyer',
+        
+        // AI Analyzed fields
+        analyzedProduct: latestAnalyzed?.extractedProduct || latestAnalyzed?.extracted_product || '',
+        analyzedProductConfidence: latestAnalyzed?.productConfidence || latestAnalyzed?.product_confidence || 0,
+        analyzedName: latestAnalyzed?.extractedName || latestAnalyzed?.extracted_name || '',
+        analyzedNameConfidence: latestAnalyzed?.nameConfidence || latestAnalyzed?.name_confidence || 0,
+        analyzedLocation: latestAnalyzed?.extractedLocation || latestAnalyzed?.extracted_location || '',
+        analyzedLocationConfidence: latestAnalyzed?.locationConfidence || latestAnalyzed?.location_confidence || 0,
+        analyzedMessage: latestAnalyzed?.analyzedMessage || latestAnalyzed?.analysis_summary || '',
+        
+        // Original fields for backward compatibility
+        productName: latestAnalyzed?.extractedProduct || latestAnalyzed?.extracted_product || '',
+        phoneNumber: buyer.phone_number || buyer.phoneNumber || 
+                    latestAnalyzed?.extractedPhone || latestAnalyzed?.extracted_phone || 
+                    buyer.rawData?.[0]?.extractedInfo?.phone || '',
+        location: latestAnalyzed?.extractedLocation || latestAnalyzed?.extracted_location || buyer.location || '',
+        
+        message: latestInteraction?.message || 
+                latestInteraction?.originalMessage || 
+                'No message available',
+        timestamp: latestInteraction?.message_timestamp || 
+                  latestInteraction?.createdAt || 
+                  latestInteraction?.timestamp || 
+                  buyer.created_at ||
+                  buyer.createdAt ||
+                  new Date().toISOString(),
+        
+        // Additional data from backend
+        facebookId: buyer.facebook_id || buyer.facebookId,
+        profilePictureUrl: buyer.profile_picture_url,
+        buyerIntent: latestAnalyzed?.buyerIntent || latestAnalyzed?.buyer_intent || '',
+        confidence: latestAnalyzed?.confidence || 0,
+        rawDataCount: buyer.rawData?.length || 0,
+        analyzedDataCount: buyer.analyzedData?.length || 0,
+        
+        // Computed completeness based on AI analysis
+        isComplete: !!(latestAnalyzed?.extractedProduct && latestAnalyzed?.extractedName && latestAnalyzed?.extractedLocation)
+      }
+    })
+
+    return transformedBuyers
+    
+  } catch (error: any) {
+    console.error('🚨 Backend API Error:', error?.message || error)
+    
+    // Fallback to mock data if backend is unavailable
+    console.log('🔄 Falling back to mock data...')
+    
+    const mockBuyers = [
+      {
+        id: 1,
+        buyerName: "John Doe",
+        productName: "iPhone 15 Pro",
+        phoneNumber: "099 999 999",
+        location: "Phnom Penh",
+        message: "I'm interested in this iPhone. Is it still available? Can you deliver to Phnom Penh?",
+        timestamp: "2025-08-24T10:30:00Z",
+        facebookId: "john.doe.123",
+        buyerIntent: "buying",
+        confidence: 0.85
+      },
+      {
+        id: 2,
+        buyerName: "Jane Smith", 
+        productName: "Samsung Galaxy S24",
+        phoneNumber: "",
+        location: "Siem Reap",
+        message: "How much for this phone? Can you deliver? I need it urgently.",
+        timestamp: "2025-08-24T11:15:00Z",
+        facebookId: "jane.smith.456",
+        buyerIntent: "asking",
+        confidence: 0.72
+      },
+      {
+        id: 3,
+        buyerName: "David Wilson",
+        productName: "",
+        phoneNumber: "012 345 678",
+        location: "",
+        message: "I want to buy this product. Please contact me as soon as possible.",
+        timestamp: "2025-08-24T12:00:00Z",
+        facebookId: "david.wilson.789",
+        buyerIntent: "buying",
+        confidence: 0.91
+      },
+      {
+        id: 4,
+        buyerName: "Sarah Brown",
+        productName: "MacBook Air M2",
+        phoneNumber: "098 765 432",
+        location: "Battambang",
+        message: "Is this laptop still available? I can pick it up tomorrow if the price is right.",
+        timestamp: "2025-08-24T13:45:00Z",
+        facebookId: "sarah.brown.012",
+        buyerIntent: "buying",
+        confidence: 0.78
+      },
+      {
+        id: 5,
+        buyerName: "Michael Chen",
+        productName: "AirPods Pro",
+        phoneNumber: "077 888 999",
+        location: "",
+        message: "Are these genuine AirPods? Need verification before purchase.",
+        timestamp: "2025-08-24T14:20:00Z",
+        facebookId: "michael.chen.345",
+        buyerIntent: "asking",
+        confidence: 0.65
+      },
+      {
+        id: 6,
+        buyerName: "Lisa Wang",
+        productName: "",
+        phoneNumber: "",
+        location: "Kampong Cham",
+        message: "Interested in your products. Do you have any gaming laptops?",
+        timestamp: "2025-08-24T15:30:00Z",
+        facebookId: "lisa.wang.678",
+        buyerIntent: "browsing",
+        confidence: 0.54
+      }
+    ]
 
     return mockBuyers
-  } catch (error) {
-    throw createError({
-      statusCode: 500,
-      statusMessage: 'Failed to fetch buyer data'
-    })
   }
 })
