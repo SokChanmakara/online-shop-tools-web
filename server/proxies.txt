@@ -1,0 +1,15 @@
+# Add your proxy URLs here, one per line
+# SOCKS5 proxies:
+# socks5://username:password@proxy-server:port
+# socks5://127.0.0.1:1080
+
+# HTTP/HTTPS proxies:
+# http://username:password@proxy-server:port
+# http://127.0.0.1:8080
+# https://proxy-server:port
+
+# Example proxies (replace with real ones):
+# socks5://user:pass@proxy1.example.com:1080
+# http://user:pass@proxy2.example.com:8080
+# 
+#  socks5://104.200.135.46:4145 stable ip

@@ -1,9 +1,14 @@
 <template>
   <div class="w-full px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20">
+    <!-- Header with Logout -->
+    <div class="flex justify-between items-center mb-4 sm:mb-6">
+      <h1 class="text-xl sm:text-2xl font-bold text-dark">
+        Dashboard
+      </h1>
+      <LogoutButton />
+    </div>
+    
     <!-- Stats Section -->
-    <h1 class="text-xl sm:text-2xl font-bold text-dark mb-4 sm:mb-6">
-      Dashboard
-    </h1>
     <div
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-12"
     >

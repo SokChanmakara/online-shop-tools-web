@@ -30,7 +30,7 @@ const getMobileActiveClasses = (path: string) => {
 <template>
   <!-- Desktop Sidebar -->
   <div class="hidden lg:flex flex-col w-64 justify-start bg-secondary">
-    <NuxtLink to="/"> 
+    <NuxtLink to="/dashboard/"> 
     <div class="flex justify-around p-5 mb-10">
       <div>
         <img
