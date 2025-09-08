@@ -37,6 +37,7 @@
 
 <script>
 import { onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import FacebookAuthService from '~/service/FacebookAuthService';
 
 // Use environment variable for App ID
@@ -51,7 +52,7 @@ export default {
     const sdkLoaded = ref(false);
     const error = ref(null);
     let sdkInitialized = false;
-
+    const router = useRouter();  
     // Cookie helpers for SSR auth
     const setJwtCookie = (token) => {
       if (typeof document === 'undefined') return
@@ -332,16 +333,17 @@ export default {
           
           console.log('✅ Backend authentication successful:', authResult);
           
-          // Store the JWT token
-          if (authResult.token) {
-            localStorage.setItem('jwt_token', authResult.token);
+          // Store the JWT token returned by backend (accessToken)
+          if (authResult.accessToken) {
+            localStorage.setItem('jwt_token', authResult.accessToken);
             console.log('💾 JWT token stored in localStorage');
-            setJwtCookie(authResult.token)
+            setJwtCookie(authResult.accessToken)
           }
           
           // Update user state
           if (authResult.user) {
             user.value = authResult.user;
+            router.push('/') // Redirect to home or desired page after login
             console.log('👤 User state updated:', user.value);
           }
           
