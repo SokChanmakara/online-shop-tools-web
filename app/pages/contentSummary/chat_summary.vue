@@ -82,7 +82,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 // Use the buyers composable
 const { fetchBuyers, contactBuyer, getBuyerStats } = useBuyers()
@@ -94,18 +94,52 @@ const error = ref('')
 const currentFilter = ref('all')
 
 // Computed statistics
-const stats = computed(() => getBuyerStats(buyers.value))
+const stats = computed(() => getBuyerStats(groupedBuyers.value))
+
+// Group buyers by userId and combine their messages
+const groupedBuyers = computed(() => {
+  const grouped = {}
+  
+  buyers.value.forEach(buyer => {
+    const userId = buyer.userId || buyer.id
+    
+    if (!grouped[userId]) {
+      // Create new grouped buyer entry
+      grouped[userId] = {
+        ...buyer,
+        messages: [buyer.message].filter(Boolean), // Start with current message if exists
+        allMessages: [buyer] // Keep all original buyer objects for reference
+      }
+    } else {
+      // Add message to existing group
+      if (buyer.message) {
+        grouped[userId].messages.push(buyer.message)
+      }
+      grouped[userId].allMessages.push(buyer)
+      
+      // Update with most recent data (last entry)
+      grouped[userId] = {
+        ...grouped[userId],
+        ...buyer,
+        messages: grouped[userId].messages,
+        allMessages: grouped[userId].allMessages
+      }
+    }
+  })
+  
+  return Object.values(grouped)
+})
 
 // Computed filtered buyers based on current filter
 const filteredBuyers = computed(() => {
   if (currentFilter.value === 'all') {
-    return buyers.value
+    return groupedBuyers.value
   } else if (currentFilter.value === 'complete') {
-    return buyers.value.filter(buyer => buyer.isComplete)
+    return groupedBuyers.value.filter(buyer => buyer.isComplete)
   } else if (currentFilter.value === 'incomplete') {
-    return buyers.value.filter(buyer => !buyer.isComplete)
+    return groupedBuyers.value.filter(buyer => !buyer.isComplete)
   }
-  return buyers.value
+  return groupedBuyers.value
 })
 
 // Filter functions
