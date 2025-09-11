@@ -1,0 +1,29 @@
+User
+├── socialAccount (OneToMany → SocialAccount)
+└── posts (OneToMany → Post)
+
+SocialAccount
+├── user (ManyToOne → User)
+└── socialPages (OneToMany → SocialPage)
+
+SocialPage
+├── socialAccount (ManyToOne → SocialAccount)
+├── postDistributions (OneToMany → PostDistribution)
+└── messages (OneToMany → SocialMessage)
+
+SocialMessage
+├── socialPage (ManyToOne → SocialPage)
+├── buyer (ManyToOne → Buyer)
+└── analyzedMessages (OneToMany → AnalyzedMessage)
+
+AnalyzedMessage
+├── message (ManyToOne → SocialMessage)
+└── orders (OneToMany → Order)
+
+Buyer
+├── socialMessages (OneToMany → SocialMessage)
+└── order (OneToMany → Order)
+
+Order
+├── analyzed_message (ManyToOne → AnalyzedMessage)
+└── buyer (ManyToOne → Buyer)

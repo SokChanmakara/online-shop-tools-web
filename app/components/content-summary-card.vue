@@ -66,7 +66,7 @@
           <span class="truncate inline-block max-w-[150px]">{{ buyer.analyzedProduct || 'Not detected' }}</span>
           <!-- Tooltip -->
           <span class="invisible group-hover:visible absolute left-0 top-full mt-1 bg-black text-white text-xs rounded px-2 py-1 z-30 shadow-lg w-max max-w-xs">
-            {{ buyer.analyzedProduct || 'Not detected' }}
+            {{ buyer.analyzedProduct || 'Not detecgggggted' }}
           </span>
           </span>
           <span 
@@ -200,7 +200,7 @@
           <div v-for="(message, index) in buyer.messages" :key="index" class="message-item-modal">
             <div class="bg-gray-50 rounded-lg p-3 mb-3 break-words">
               <p class="text-sm text-gray-900 leading-relaxed whitespace-pre-wrap">{{ message }}</p>
-              <div class="text-xs text-gray-500 mt-2">Message {{ index + 1 }}</div>
+              
             </div>
           </div>
         </div>
@@ -365,9 +365,10 @@ onUnmounted(() => {
   border-color: #10b981; /* Green border for complete info */
 }
 
-.border-incomplete {
-  border-color: #ef4444; /* Red border for incomplete info */
-}
+/* .border-incomplete {
+  border-color: #ef4444; 
+} */
+  /* Red border for incomplete info */
 
 .card-header {
   display: flex;

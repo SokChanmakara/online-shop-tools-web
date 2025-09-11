@@ -1,9 +1,9 @@
 <template>
   <div>
-    <h1 class="text-xl sm:text-2xl font-bold text-dark mb-4 sm:mb-6">Chat Summary</h1>
+    <!-- <h1 class="text-xl sm:text-2xl font-bold text-dark mb-4 sm:mb-6">Chat Summary</h1> -->
     
     <!-- Statistics Section -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <!-- <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
       <div class="bg-white rounded-lg p-4 shadow-sm border">
         <div class="text-2xl font-bold text-blue-600">{{ stats.total }}</div>
         <div class="text-sm text-gray-600">Total Inquiries</div>
@@ -20,10 +20,10 @@
         <div class="text-2xl font-bold text-purple-600">{{ stats.completionRate }}%</div>
         <div class="text-sm text-gray-600">Completion Rate</div>
       </div>
-    </div>
+    </div> -->
 
     <!-- Filter/Sort Section -->
-    <div class="mb-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+    <div class="mt-10  mb-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
       
       <!-- Sort/Filter Buttons -->
       <div class="flex gap-2">
@@ -39,15 +39,36 @@
           :class="['px-3 py-1 rounded-md text-sm font-medium transition-colors', 
                    currentFilter === 'complete' ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300']"
         >
-          Complete Info ({{ stats.complete }})
+          Bought ({{ stats.complete }})
+        </button>
+        <button class=" bg-gray-200 px-3 py-1 rounded-md text-sm font-medium transition-colors">
+          Asking (2)
         </button>
         <button 
           @click="setFilter('incomplete')"
           :class="['px-3 py-1 rounded-md text-sm font-medium transition-colors', 
                    currentFilter === 'incomplete' ? 'bg-red-500 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300']"
         >
-          Missing Info ({{ stats.incomplete }})
+          Other ({{ stats.incomplete }})
         </button>
+        <button class="bg-gray-200 px-3 py-1 rounded-md text-sm font-medium transition-colors">
+          Delivered (0)
+        </button>
+        <button class="bg-gray-200 px-3 py-1 rounded-md text-sm font-medium transition-colors">
+          Cancelled (0)
+        </button>
+      </div>
+      <!-- Search/Filter Controls -->
+      <div class="flex items-center gap-2">
+        <button class="flex items-center gap-1 px-3 py-1 rounded-md text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors">
+          <Icon name="material-symbols:filter-list" class="w-4 h-4" />
+          <span>Filter</span>
+        </button>
+        <input 
+          type="text" 
+          placeholder="Search chats..."
+          class="px-3 py-1 border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+        />
       </div>
     </div>
   </div>

@@ -1,6 +1,6 @@
 export default defineNuxtRouteMiddleware((to, from) => {
   // Runs on both server and client
-  console.log('🔒 Auth middleware:', from?.path, '->', to.path)
+  console.log('Auth middleware:', from?.path, '->', to.path)
 
   const publicRoutes = ['/login', '/auth']
   const isPublicRoute = publicRoutes.some((route) => to.path.startsWith(route))
@@ -10,39 +10,39 @@ export default defineNuxtRouteMiddleware((to, from) => {
     // If user is already authenticated and trying to access login, redirect to dashboard
     if (to.path.startsWith('/login')) {
       if (process.server) {
-        const tokenCookie = useCookie<string | null>('jwt_token')
+        const tokenCookie = useCookie<string | null>('facebook_token')
         if (tokenCookie.value) {
-          console.log('🔄 [SSR] Authenticated user accessing /login, redirecting to /dashboard')
+          console.log('[SSR] Authenticated user accessing /login, redirecting to /dashboard')
           return navigateTo('/dashboard/')
         }
       } else if (process.client) {
-        const token = localStorage.getItem('jwt_token')
+        const token = localStorage.getItem('facebook_token')
         if (token) {
-          console.log('🔄 Authenticated user trying to access login, redirecting to dashboard')
+          console.log('Authenticated user trying to access login, redirecting to dashboard')
           return navigateTo('/dashboard/')
         }
       }
     }
-    console.log('✅ Allowing access to public route:', to.path)
+    console.log('Allowing access to public route:', to.path)
     return
   }
 
   // Protected routes
   if (process.server) {
     // On the server, rely on cookies to avoid SSR/client mismatches
-    const tokenCookie = useCookie<string | null>('jwt_token')
+    const tokenCookie = useCookie<string | null>('facebook_token')
 
     if (!tokenCookie.value) {
-      console.log('❌ [SSR] No token cookie found, redirecting to /login')
+      console.log('[SSR] No token cookie found, redirecting to /login')
       return navigateTo('/login')
     }
 
     if (to.path === '/' && tokenCookie.value) {
-      console.log('🔄 [SSR] Authenticated user on root path, redirecting to /dashboard')
+      console.log('[SSR] Authenticated user on root path, redirecting to /dashboard')
       return navigateTo('/dashboard/')
     }
 
-    console.log('✅ [SSR] Token cookie present, allowing access to:', to.path)
+    console.log('[SSR] Token cookie present, allowing access to:', to.path)
     return
   }
 
@@ -50,43 +50,24 @@ export default defineNuxtRouteMiddleware((to, from) => {
   if (process.client) {
     const isLoginFlow = from?.path === '/login' || !!sessionStorage.getItem('login_in_progress')
     if (isLoginFlow) {
-      console.log('🔄 Login flow detected, allowing access')
+      console.log('Login flow detected, allowing access')
       return
     }
 
-    const token = localStorage.getItem('jwt_token')
+    const token = localStorage.getItem('facebook_token')
     if (!token) {
-      console.log('❌ No token found, redirecting to login')
+      console.log('No token found, redirecting to login')
       return navigateTo('/login')
     }
 
     if (to.path === '/' && token) {
-      console.log('🔄 Authenticated user on root path, redirecting to dashboard')
+      console.log('Authenticated user on root path, redirecting to dashboard')
       return navigateTo('/dashboard/')
     }
 
-    // Basic token validation (non-blocking if parse fails)
-    try {
-      const parts = token.split('.')
-      if (parts.length !== 3 || !parts[1]) {
-        console.log('❌ Invalid token format, redirecting to login')
-        localStorage.removeItem('jwt_token')
-        return navigateTo('/login')
-      }
-
-      const payload = JSON.parse(atob(parts[1]))
-      const currentTime = Math.floor(Date.now() / 1000)
-      if (payload.exp && payload.exp < currentTime) {
-        console.log('🕒 Token expired, redirecting to login')
-        localStorage.removeItem('jwt_token')
-        return navigateTo('/login')
-      }
-
-      console.log('✅ User authenticated, allowing access to:', to.path)
-    } catch (error) {
-      console.error('❌ Token validation error:', error)
-      localStorage.removeItem('jwt_token')
-      return navigateTo('/login')
-    }
+    // With Facebook token, we don't need to validate the format
+    // We assume if the token exists, it's valid
+    // The actual validation happens when we try to use it with the Facebook API
+    console.log('User authenticated with Facebook token, allowing access to:', to.path)
   }
 })
