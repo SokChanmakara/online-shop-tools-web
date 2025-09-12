@@ -1,28 +1,6 @@
 <template>
   <div>
-    <!-- <h1 class="text-xl sm:text-2xl font-bold text-dark mb-4 sm:mb-6">Chat Summary</h1> -->
-    
-    <!-- Statistics Section -->
-    <!-- <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-      <div class="bg-white rounded-lg p-4 shadow-sm border">
-        <div class="text-2xl font-bold text-blue-600">{{ stats.total }}</div>
-        <div class="text-sm text-gray-600">Total Inquiries</div>
-      </div>
-      <div class="bg-white rounded-lg p-4 shadow-sm border">
-        <div class="text-2xl font-bold text-green-600">{{ stats.complete }}</div>
-        <div class="text-sm text-gray-600">Complete Info</div>
-      </div>
-      <div class="bg-white rounded-lg p-4 shadow-sm border">
-        <div class="text-2xl font-bold text-red-600">{{ stats.incomplete }}</div>
-        <div class="text-sm text-gray-600">Missing Info</div>
-      </div>
-      <div class="bg-white rounded-lg p-4 shadow-sm border">
-        <div class="text-2xl font-bold text-purple-600">{{ stats.completionRate }}%</div>
-        <div class="text-sm text-gray-600">Completion Rate</div>
-      </div>
-    </div> -->
 
-    <!-- Filter/Sort Section -->
     <div class="mt-10  mb-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
       
       <!-- Sort/Filter Buttons -->
@@ -104,6 +82,10 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+definePageMeta({
+  title: 'Messages',
+  middleware: 'auth'
+})
 
 // Use the buyers composable
 const { fetchBuyers, contactBuyer, getBuyerStats } = useBuyers()

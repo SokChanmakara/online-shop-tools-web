@@ -5,7 +5,6 @@
       <h1 class="text-xl sm:text-2xl font-bold text-dark">
         Dashboard
       </h1>
-      <LogoutButton />
     </div>
     
     <!-- Stats Section -->
@@ -95,6 +94,10 @@
 </template>
 
 <script setup>
+definePageMeta({
+  title: 'Dashboard',
+  middleware: 'auth'
+})
 const summarys = [
   {
     icon: "majesticons:message-line",

@@ -25,7 +25,8 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     public: {
-      backendUrl: process.env.BACKEND_URL || 'http://localhost:3000'
+      backendUrl: process.env.BACKEND_URL || 'http://localhost:3000',
+      facebookAppId: process.env.FACEBOOK_APP_ID || '',
     }
   }
 })

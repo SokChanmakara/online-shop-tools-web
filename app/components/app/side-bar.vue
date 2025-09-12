@@ -1,165 +1,157 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components';
+import { ref } from 'vue';
 
-const route = useRoute();
+const showMobileMenu = ref(false);
+const showLogoutMenu = ref(false);
 
-// Function to check if route is active
-const isActive = (path: string) => {
-  return route.path === path || route.path.startsWith(path);
+const navigationItems = [
+  {
+    name: 'Dashboard',
+    path: '/',
+    icon: 'majesticons:dashboard-line'
+  },
+  {
+    name: 'Messages',
+    path: '/contentSummary/chat_summary',
+    icon: 'majesticons:analytics'
+  },
+  {
+    name: 'CREATE POST',
+    path: '/media/create_post',
+    icon: 'heroicons:document-text'
+  },
+  {
+    name: 'Analytics',
+    path: '/accounting/accounting_page',
+    icon: 'heroicons:chart-bar'
+  }
+];
+
+const toggleMobileMenu = () => {
+  showMobileMenu.value = !showMobileMenu.value;
 };
 
-// Function to get active classes
-const getActiveClasses = (path: string) => {
-  const baseClasses = "opt-1 flex items-center gap-2 p-3 m-5 rounded-lg leading-none transition-all duration-200 cursor-pointer";
-  const activeClasses = "bg-blue-500 shadow-lg transform translate-x-1 scale-105";
-  const inactiveClasses = "bg-primary hover:bg-blue-300 active:scale-95 hover:translate-x-1";
-  
-  return isActive(path) ? `${baseClasses} ${activeClasses}` : `${baseClasses} ${inactiveClasses}`;
+const toggleLogoutMenu = () => {
+  showLogoutMenu.value = !showLogoutMenu.value;
 };
 
-// Function to get mobile active classes
-const getMobileActiveClasses = (path: string) => {
-  const baseClasses = "flex flex-col items-center gap-1 p-2 rounded-lg transition-all duration-200 cursor-pointer";
-  const activeClasses = "bg-blue-500 shadow-lg scale-105";
-  const inactiveClasses = "bg-primary hover:bg-blue-300 active:scale-95";
-  
-  return isActive(path) ? `${baseClasses} ${activeClasses}` : `${baseClasses} ${inactiveClasses}`;
-};
+
+const { logout,  user, isLoggedIn,} = useAuth()
+const router = useRouter()
+const handleLogout = async () => {
+  try{
+     await logout()
+   console.log('Logging out...')
+   router.push('/login')
+  }catch(error){
+    console.error('Logout failed:', error)
+  }
+}
 </script>
 
+
 <template>
-  <!-- Desktop Sidebar -->
-  <div class="hidden lg:flex flex-col w-64 justify-start bg-secondary">
-    <NuxtLink to="/dashboard/"> 
-    <div class="flex justify-around p-5 mb-10">
-      <div>
-        <img
-          src="https://i.pinimg.com/736x/6f/32/17/6f3217d9e1c4cfc489ae389f513fdebf.jpg"
-          alt="profile"
-          class="w-10 h-10 rounded-md"
-        />
-      </div>
-      <div class="text-light self-center font-Poppins">Shoppio</div>
-    </div>
-  </NuxtLink>
-
-    <!--SIDEBAR OPTIONS -->
-    <div class="sidebar-menu sticky top-0">
-      <NuxtLink to="/dashboard/">
-      <div
-        :class="getActiveClasses('/dashboard')"
-      >
-        <Icon name="majesticons:dashboard-line" class="text-light w-4 h-4" />
-        <span class="text-light text-sm font-medium font-OpenSans"> DASHBOARD </span>
-      </div>
-    </NuxtLink>
-
-      <NuxtLink to="/media/create_post">
-      <div
-        :class="getActiveClasses('/media')"
-      >
-        <Icon name="majesticons:video-plus" class="text-light w-4 h-4" />
-        <span class="text-light text-sm font-medium font-OpenSans"> CREATE POST </span>
-      </div>
-    </NuxtLink>
-
-    <NuxtLink to="/contentSummary/chat_summary">
-      <div
-        :class="getActiveClasses('/contentSummary')"
-      >
-        <Icon name="majesticons:analytics" class="text-light w-4 h-4" />
-        <span class="text-light text-sm font-medium"> CHAT SUMMARY </span>
-      </div>
-    </NuxtLink>
-    
-    <NuxtLink to="/delivery/delivery_page">
-      <div
-        :class="getActiveClasses('/delivery')"
-      >
-        <Icon
-          name="material-symbols-light:delivery-truck-speed-rounded"
-          class="text-light w-4 h-4"
-        />
-        <span class="text-light text-sm font-medium"> DELIVERY </span>
-      </div>
-    </NuxtLink>
-    <NuxtLink to="/accounting/accounting_page">
-      <div
-        :class="getActiveClasses('/accounting')"
-      >
-        <Icon
-          name="material-symbols-light:calculate"
-          class="text-light w-4 h-4"
-        />
-        <span class="text-light text-sm font-medium"> ACCOUNTING </span>
-      </div>
-    </NuxtLink>
-    <NuxtLink to="/contactSupplier/contact_supplier">
-      <div
-        :class="getActiveClasses('/contactSupplier')"
-      >
-        <Icon name="majesticons:phone-retro" class="text-light w-4 h-4" />
-        <span class="text-light text-sm font-medium"> CONTACT SUPPLIER </span>
-      </div>
-    </NuxtLink>
-    </div>
-  </div>
-
-  <!-- Mobile Bottom Navbar -->
-  <div
-    class="lg:hidden fixed bottom-0 left-0 right-0 bg-secondary border-t border-gray-700 z-50"
+  <!-- Mobile Menu Button -->
+  <button 
+    @click="toggleMobileMenu"
+    class="lg:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-secondary text-white"
   >
-    <div class="flex justify-around items-center py-2">
-      <NuxtLink to="/dashboard/">
-        <div
-          :class="getMobileActiveClasses('/dashboard')"
-        >
-          <Icon name="majesticons:dashboard-line" class="text-light w-5 h-5" />
-          <span class="text-light text-xs font-medium">DASHBOARD</span>
-        </div>
-      </NuxtLink>
+    <Icon name="heroicons:bars-3" class="w-6 h-6" />
+  </button>
 
-      <NuxtLink to="/contentSummary/chat_summary">
-        <div
-          :class="getMobileActiveClasses('/contentSummary')"
-        >
-          <Icon name="majesticons:analytics" class="text-light w-5 h-5" />
-          <span class="text-light text-xs font-medium">SUMMARY</span>
-        </div>
-      </NuxtLink>
+  <!-- Mobile Overlay -->
+  <div 
+    v-if="showMobileMenu"
+    @click="toggleMobileMenu"
+    class="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-40"
+  ></div>
 
-      <NuxtLink to="/media/create_post">
-        <div
-          :class="getMobileActiveClasses('/media')"
-        >
-          <Icon name="majesticons:video-plus" class="text-light w-5 h-5" />
-          <span class="text-light text-xs font-medium">CREATE</span>
-        </div>
-      </NuxtLink>
+  <!-- Sidebar -->
+  <aside 
+    class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-secondary transform transition-transform duration-300 ease-in-out"
+    :class="[
+      showMobileMenu ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+    ]"
+  >
+    <nav class="flex flex-col w-full justify-between p-4 h-full">
+      <div>
+        <NuxtLink to="/" @click="showMobileMenu = false"> 
+          <div class="flex justify-around p-5 mb-10">
+            <div>
+              <img
+                src="https://i.pinimg.com/736x/6f/32/17/6f3217d9e1c4cfc489ae389f513fdebf.jpg"
+                alt="profile"
+                class="w-10 h-10 rounded-md"
+              />
+            </div>
+            <div class="text-light self-center font-Poppins">Shoppio</div>
+          </div>
+        </NuxtLink>
 
-      <NuxtLink to="/delivery/delivery_page">
-        <div
-          :class="getMobileActiveClasses('/delivery')"
+        <div class="space-y-2">
+          <NuxtLink
+            v-for="item in navigationItems"
+            :key="item.path"
+            :to="item.path"
+            @click="showMobileMenu = false"
+            class="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 gap-2"
+            :class="[
+              $route.path === item.path
+                ? 'bg-blue-50 border-l-4 text-gray-900'
+                : 'text-white hover:bg-gray-50 hover:text-gray-900'
+            ]"
+          >
+            <Icon :name="item.icon" class="w-5 h-5 mr-3" />
+            {{ item.name }}
+          </NuxtLink>
+         
+        </div>
+      </div>
+
+      <!-- Settings with Logout -->
+      <div class="relative">
+        <button
+          @click="toggleLogoutMenu"
+          class="flex items-center w-full px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200"
+          :class="[
+            $route.path === '/setting'
+              ? 'bg-blue-50 text-gray-900'
+              : 'text-white hover:bg-gray-50 hover:text-gray-900'
+          ]"
         >
-          <Icon
-            name="material-symbols-light:delivery-truck-speed-rounded"
-            class="text-light w-5 h-5"
+          <Icon name="heroicons:cog-6-tooth" class="w-5 h-5 mr-3" />
+          Settings
+          <Icon 
+            name="heroicons:chevron-up" 
+            class="w-4 h-4 ml-auto transition-transform duration-200"
+            :class="{ 'rotate-180': !showLogoutMenu }"
           />
-          <span class="text-light text-xs font-medium">DELIVERY</span>
-        </div>
-      </NuxtLink>
+        </button>
 
-      <NuxtLink to="/accounting/accounting_page">
-        <div
-          :class="getMobileActiveClasses('/accounting')"
+        <!-- Logout Dropdown -->
+        <div 
+          v-if="showLogoutMenu"
+          class="absolute bottom-full left-0 w-full mb-2 bg-white rounded-lg shadow-lg border"
         >
-          <Icon
-            name="material-symbols-light:calculate"
-            class="text-light w-5 h-5"
-          />
-          <span class="text-light text-xs font-medium">ACCOUNT</span>
+          <NuxtLink 
+            to="/setting"
+            @click="showMobileMenu = false; showLogoutMenu = false"
+            class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-t-lg"
+          >
+            Profile
+          </NuxtLink>
+          <button
+            @click="handleLogout"
+            class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 rounded-b-lg"
+          >
+            Logout
+          </button>
         </div>
-      </NuxtLink>
-    </div>
-  </div>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Content Spacer for Desktop -->
+  <div class="hidden lg:block w-auto"></div>
 </template>
