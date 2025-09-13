@@ -13,13 +13,13 @@ export default defineNuxtRouteMiddleware((to, from) => {
         const tokenCookie = useCookie<string | null>('jwt_token')
         if (tokenCookie.value) {
           console.log('🔄 [SSR] Authenticated user accessing /login, redirecting to /dashboard')
-          return navigateTo('/dashboard/')
+          return navigateTo('/dashboard/', { redirectCode: 302 })
         }
       } else if (process.client) {
         const token = localStorage.getItem('jwt_token')
         if (token) {
           console.log('🔄 Authenticated user trying to access login, redirecting to dashboard')
-          return navigateTo('/dashboard/')
+          return navigateTo('/dashboard/', { redirectCode: 302 })
         }
       }
     }
@@ -34,12 +34,12 @@ export default defineNuxtRouteMiddleware((to, from) => {
 
     if (!tokenCookie.value) {
       console.log('❌ [SSR] No token cookie found, redirecting to /login')
-      return navigateTo('/login')
+      return navigateTo('/login', { redirectCode: 302 })
     }
 
     if (to.path === '/' && tokenCookie.value) {
       console.log('🔄 [SSR] Authenticated user on root path, redirecting to /dashboard')
-      return navigateTo('/dashboard/')
+      return navigateTo('/dashboard/', { redirectCode: 302 })
     }
 
     console.log('✅ [SSR] Token cookie present, allowing access to:', to.path)
@@ -57,12 +57,12 @@ export default defineNuxtRouteMiddleware((to, from) => {
     const token = localStorage.getItem('jwt_token')
     if (!token) {
       console.log('❌ No token found, redirecting to login')
-      return navigateTo('/login')
+      return navigateTo('/login', { redirectCode: 302 })
     }
 
     if (to.path === '/' && token) {
       console.log('🔄 Authenticated user on root path, redirecting to dashboard')
-      return navigateTo('/dashboard/')
+      return navigateTo('/dashboard/', { redirectCode: 302 })
     }
 
     // Basic token validation (non-blocking if parse fails)
@@ -71,7 +71,7 @@ export default defineNuxtRouteMiddleware((to, from) => {
       if (parts.length !== 3 || !parts[1]) {
         console.log('❌ Invalid token format, redirecting to login')
         localStorage.removeItem('jwt_token')
-        return navigateTo('/login')
+        return navigateTo('/login', { redirectCode: 302 })
       }
 
       const payload = JSON.parse(atob(parts[1]))
@@ -79,14 +79,14 @@ export default defineNuxtRouteMiddleware((to, from) => {
       if (payload.exp && payload.exp < currentTime) {
         console.log('🕒 Token expired, redirecting to login')
         localStorage.removeItem('jwt_token')
-        return navigateTo('/login')
+        return navigateTo('/login', { redirectCode: 302 })
       }
 
       console.log('✅ User authenticated, allowing access to:', to.path)
     } catch (error) {
       console.error('❌ Token validation error:', error)
       localStorage.removeItem('jwt_token')
-      return navigateTo('/login')
+      return navigateTo('/login', { redirectCode: 302 })
     }
   }
 })

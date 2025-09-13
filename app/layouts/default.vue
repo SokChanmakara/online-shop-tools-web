@@ -16,7 +16,18 @@
       </div>
     </div>
 
-    <AppSideBar />
+    <ClientOnly>
+      <AppSideBar />
+      <template #fallback>
+        <!-- Sidebar skeleton for SSR -->
+        <div class="w-64 bg-secondary min-h-screen hidden lg:block">
+          <div class="p-4">
+            <div class="h-8 bg-gray-300 rounded animate-pulse"></div>
+          </div>
+        </div>
+      </template>
+    </ClientOnly>
+    
     <main class="flex-1 p-6 bg-gray-50 pb-20 lg:pb-6 pt-20 lg:pt-6">
       <slot />
     </main>

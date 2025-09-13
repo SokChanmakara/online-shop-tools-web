@@ -5,91 +5,126 @@
       <h1 class="text-xl sm:text-2xl font-bold text-dark">
         Dashboard
       </h1>
-      <LogoutButton />
+      
     </div>
     
     <!-- Stats Section -->
     <div
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-12"
     >
-      <AppStatCard v-for="(stat, index) in stats" :key="index">
-        <div class="flex flex-col space-y-2">
-          <p class="text-dark text-xs sm:text-sm font-medium mb-2 sm:mb-4">
-            {{ stat.title }}
-          </p>
-          <div class="flex items-center space-x-2">
-            <Icon :name="stat.icon" :class="stat.iconClass" />
-            <span class="text-dark text-xl sm:text-2xl font-bold leading-none">
-              {{ stat.value }}
-            </span>
+      <ClientOnly>
+        <AppStatCard v-for="(stat, index) in stats" :key="index">
+          <div class="flex flex-col space-y-2">
+            <p class="text-dark text-xs sm:text-sm font-medium mb-2 sm:mb-4">
+              {{ stat.title }}
+            </p>
+            <div class="flex items-center space-x-2">
+              <Icon :name="stat.icon" :class="stat.iconClass" />
+              <span class="text-dark text-xl sm:text-2xl font-bold leading-none">
+                {{ stat.value }}
+              </span>
+            </div>
+            <p :class="stat.changeClass" class="text-xs sm:text-sm">
+              {{ stat.change }}
+            </p>
           </div>
-          <p :class="stat.changeClass" class="text-xs sm:text-sm">
-            {{ stat.change }}
-          </p>
-        </div>
-      </AppStatCard>
+        </AppStatCard>
+        <template #fallback>
+          <!-- Stats skeleton -->
+          <div v-for="n in 4" :key="n" class="bg-gray-200 p-6 rounded-lg animate-pulse">
+            <div class="h-4 bg-gray-300 rounded mb-4"></div>
+            <div class="h-8 bg-gray-300 rounded mb-2"></div>
+            <div class="h-3 bg-gray-300 rounded w-3/4"></div>
+          </div>
+        </template>
+      </ClientOnly>
     </div>
 
     <!-- Quick Action Section -->
     <h1 class="text-2xl font-bold text-dark mb-6">Quick Action</h1>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-      <AppQuickAction v-for="(action, index) in actions" :key="index">
-        <!-- Icon Circle -->
-        <div
-          class="w-12 h-12 flex items-center justify-center rounded-full mb-4"
-          :class="action.iconBg"
-        >
-          <Icon :name="action.icon" class="w-6 h-6 text-blue-500" size="20" />
-        </div>
-
-        <!-- Title -->
-        <h2 class="text-lg font-semibold text-gray-800 mb-2">
-          {{ action.title }}
-        </h2>
-
-        <!-- Description -->
-        <p class="text-sm text-gray-500 mb-6">
-          {{ action.description }}
-        </p>
-
-        <!-- Button -->
-        <div
-          class="bg-blue-500 text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-blue-600 active:scale-95 hover:-translate-y-1 transition-all duration-100"
-        >
-          {{ action.buttonText }}
-        </div>
-      </AppQuickAction>
-    </div>
-
-    <!-- SUMMARY CARDS -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
-      <AppSummaryCard
-        v-for="(summary, index) in summarys"
-        :key="index"
-        class="flex flex-col justify-between h-full"
-      >
-        <div class="flex flex-col gap-3 p-4 w-full h-full">
-          <!-- Title + Icon Row -->
-          <div class="flex justify-between items-center w-full">
-            <h2 class="text-lg font-semibold text-gray-800">
-              {{ summary.title }}
-            </h2>
-            <Icon :name="summary.icon" class="w-6 h-6 text-blue-500" />
+      <ClientOnly>
+        <AppQuickAction v-for="(action, index) in actions" :key="index">
+          <!-- Icon Circle -->
+          <div
+            class="w-12 h-12 flex items-center justify-center rounded-full mb-4"
+            :class="action.iconBg"
+          >
+            <Icon :name="action.icon" class="w-6 h-6 text-blue-500" size="20" />
           </div>
 
+          <!-- Title -->
+          <h2 class="text-lg font-semibold text-gray-800 mb-2">
+            {{ action.title }}
+          </h2>
+
           <!-- Description -->
-          <p class="text-gray-600 text-sm flex-grow">
-            {{ summary.description }}
+          <p class="text-sm text-gray-500 mb-6">
+            {{ action.description }}
           </p>
 
           <!-- Button -->
           <div
-            class="bg-blue-500 text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-blue-600 active:scale-95 hover:-translate-y-1 transition-all duration-100 text-center"
+            class="bg-blue-500 text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-blue-600 active:scale-95 hover:-translate-y-1 transition-all duration-100"
           >
-            {{ summary.buttonText }}
+            {{ action.buttonText }}
           </div>
-        </div>
-      </AppSummaryCard>
+        </AppQuickAction>
+        <template #fallback>
+          <!-- Quick action skeleton -->
+          <div v-for="n in 3" :key="n" class="bg-gray-200 p-6 rounded-lg animate-pulse">
+            <div class="w-12 h-12 bg-gray-300 rounded-full mb-4"></div>
+            <div class="h-6 bg-gray-300 rounded mb-2"></div>
+            <div class="h-4 bg-gray-300 rounded mb-6"></div>
+            <div class="h-10 bg-gray-300 rounded"></div>
+          </div>
+        </template>
+      </ClientOnly>
+    </div>
+
+    <!-- SUMMARY CARDS -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+      <ClientOnly>
+        <AppSummaryCard
+          v-for="(summary, index) in summarys"
+          :key="index"
+          class="flex flex-col justify-between h-full"
+        >
+          <div class="flex flex-col gap-3 p-4 w-full h-full">
+            <!-- Title + Icon Row -->
+            <div class="flex justify-between items-center w-full">
+              <h2 class="text-lg font-semibold text-gray-800">
+                {{ summary.title }}
+              </h2>
+              <Icon :name="summary.icon" class="w-6 h-6 text-blue-500" />
+            </div>
+
+            <!-- Description -->
+            <p class="text-gray-600 text-sm flex-grow">
+              {{ summary.description }}
+            </p>
+
+            <!-- Button -->
+            <div
+              class="bg-blue-500 text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-blue-600 active:scale-95 hover:-translate-y-1 transition-all duration-100 text-center"
+            >
+              {{ summary.buttonText }}
+            </div>
+          </div>
+        </AppSummaryCard>
+        <template #fallback>
+          <!-- Summary cards skeleton -->
+          <div v-for="n in 3" :key="n" class="bg-gray-200 p-6 rounded-lg animate-pulse h-48">
+            <div class="flex justify-between items-center mb-4">
+              <div class="h-6 bg-gray-300 rounded w-2/3"></div>
+              <div class="w-6 h-6 bg-gray-300 rounded"></div>
+            </div>
+            <div class="h-4 bg-gray-300 rounded mb-4"></div>
+            <div class="h-4 bg-gray-300 rounded mb-6 w-3/4"></div>
+            <div class="h-10 bg-gray-300 rounded"></div>
+          </div>
+        </template>
+      </ClientOnly>
     </div>
   </div>
 </template>

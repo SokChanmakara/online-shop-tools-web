@@ -1,7 +1,5 @@
 <template>
   <div class="p-4">
-    <h1 class="text-xl font-bold">Facebook Login Demo</h1>
-
     <!-- Display error if present -->
     <div v-if="error" class="text-red-500 mt-2">{{ error }}</div>
 
