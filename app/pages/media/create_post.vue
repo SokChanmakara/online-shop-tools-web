@@ -90,6 +90,18 @@
         </button>
       </div> -->
 
+      <!-- File Validation Error Display -->
+      <!-- <div v-if="fileValidationError" class="mb-4 p-4 bg-orange-100 border border-orange-400 rounded-lg">
+        <p class="text-orange-800">⚠️ File Validation Error:</p>
+        <p class="text-orange-700 text-sm mt-1">{{ fileValidationError }}</p>
+        <button 
+          @click="clearFileValidationError"
+          class="mt-2 px-2 py-1 bg-orange-600 text-white rounded text-sm hover:bg-orange-700"
+        >
+          Dismiss
+        </button>
+      </div> -->
+
       <!-- Post Form -->
       <form @submit.prevent="handleSubmit" class="w-full">
         <div class="flex flex-col gap-4">
@@ -110,42 +122,6 @@
             class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500"
             placeholder="Add a link (optional)"
           />
-
-          <!-- Image Upload -->
-          <!-- <div class="mb-4">
-            <label class="block text-sm font-medium text-gray-700 mb-2">
-              Upload Images:
-            </label>
-            <input
-              ref="fileInput"
-              type="file" 
-              multiple
-              accept="image/*"
-              @change="handleFileUpload"
-              class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-            /> -->
-
-          <!-- Selected Files Preview -->
-          <!-- <div v-if="selectedFiles.length > 0" class="mt-2">
-              <p class="text-sm text-gray-600 mb-2">Selected files:</p>
-              <div class="flex flex-wrap gap-2">
-                <div
-                  v-for="(file, index) in selectedFiles"
-                  :key="index"
-                  class="flex items-center gap-2 px-3 py-1 bg-gray-100 rounded-lg text-sm"
-                >
-                  <span>{{ file.name }}</span>
-                  <button
-                    type="button"
-                    @click="removeFile(index)"
-                    class="text-red-500 hover:text-red-700"
-                  >
-                    ×
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div> -->
 
           <!-- Scheduling Options -->
           <div class="mb-4">
@@ -172,23 +148,116 @@
           <div
             class="mb-4 flex items-center justify-between px-8 border-2 border-solid rounded-md"
           >
+            <!-- Hidden file input -->
+            <input
+              ref="fileInput"
+              type="file"
+              multiple
+              accept="image/*,video/mp4,video/mov,video/avi,.pdf"
+              @change="handleFileUpload"
+              class="hidden"
+            />
+
             <div class="flex gap-4">
               <button
                 type="button"
-                @click="triggerFileUpload()"
+                @click="triggerFileUpload"
                 class="px-4 flex items-center gap-2 py-1 rounded-md hover:bg-slate-200"
+                title="Upload images (max 100MB, JPEG/PNG/GIF/WebP)"
               >
                 <Icon name="majesticons:image" class="w-6 h-6 text-grey-500" />
               </button>
               <button
                 class="px-4 flex items-center gap-2 py-1 rounded-md hover:bg-slate-200"
                 type="button"
+                @click="triggerVideoUpload"
+                title="Upload videos (max 4GB, MP4/MOV/AVI/WebM)"
               >
                 <Icon
                   name="majesticons:video-plus"
                   class="w-6 h-6 text-grey-500"
                 />
               </button>
+            </div>
+
+            <!-- Hidden video input -->
+            <input
+              ref="videoInput"
+              type="file"
+              multiple
+              accept="video/mp4,video/mov,video/avi,video/webm"
+              @change="handleVideoUpload"
+              class="hidden"
+            />
+          </div>
+
+          <!-- File Upload Guidelines -->
+          <!-- <div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <h4 class="text-sm font-medium text-blue-800 mb-2">📋 File Upload Guidelines</h4>
+            <div class="text-xs text-blue-700 space-y-1">
+              <p><strong>Videos:</strong> Max 4GB • Duration: 1s-2hrs • Resolution: 120x120 to 8192x8192</p>
+              <p><strong>Recommended:</strong> MP4 format, H.264 codec, AAC audio, 16:9 or 9:16 aspect ratio</p>
+              <p><strong>Images:</strong> Max 100MB • Formats: JPEG, PNG, GIF, WebP</p>
+              <p class="text-blue-600">💡 For best results, use MP4 format with H.264 video codec and AAC audio codec</p>
+              <p class="text-orange-600 text-xs">⚠️ Avoid extreme aspect ratios, corrupted files, or unusual codecs</p>
+            </div>
+          </div> -->
+
+          <!-- Video Conversion Help -->
+          <!-- <div v-if="selectedFiles.some(f => f.type.startsWith('video/'))" class="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+            <h4 class="text-sm font-medium text-amber-800 mb-2">🔧 Video Upload Issues?</h4>
+            <div class="text-xs text-amber-700 space-y-1">
+              <p><strong>If your video fails to upload:</strong></p>
+              <p>• Convert to MP4 format using tools like <a href="https://handbrake.fr/" target="_blank" class="underline">HandBrake</a> or <a href="https://ffmpeg.org/" target="_blank" class="underline">FFmpeg</a></p>
+              <p>• Use H.264 video codec and AAC audio codec</p>
+              <p>• Keep aspect ratio between 16:9 and 9:16</p>
+              <p>• Reduce file size if over 1GB</p>
+              <p class="text-amber-600">💡 Many upload failures are due to codec incompatibility, not file size</p>
+            </div>
+          </div> -->
+
+          <!-- Selected Files Preview -->
+          <div v-if="selectedFiles.length > 0" class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              Selected Files ({{ selectedFiles.length }}):
+            </label>
+            <div class="flex flex-wrap gap-2">
+              <div
+                v-for="(file, index) in selectedFiles"
+                :key="index"
+                class="relative group"
+              >
+                <!-- Image preview -->
+                <img
+                  v-if="!isVideoFile(file)"
+                  :src="getFilePreview(file)"
+                  :alt="file.name"
+                  class="w-20 h-20 object-cover rounded-lg border"
+                />
+                <!-- Video preview -->
+                <div
+                  v-else
+                  class="w-20 h-20 bg-gray-200 rounded-lg border flex items-center justify-center"
+                >
+                  <Icon
+                    name="majesticons:video"
+                    class="w-8 h-8 text-gray-500"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  @click="removeFile(index)"
+                  class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm hover:bg-red-600"
+                >
+                  ×
+                </button>
+                <div
+                  class="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1 rounded-b-lg truncate"
+                >
+                  {{ file.name }}
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -211,7 +280,7 @@
             <label><input type="checkbox" /> Instagram</label>
           </div>
         </div>
-        
+
         <div class="mt-8 flex justify-center">
           <button
             type="submit"
@@ -259,7 +328,7 @@
       <div class="p-4 bg-white rounded-lg shadow">
         <!-- User Info -->
         <div class="flex items-center space-x-2">
-          <img
+          <!-- <img
             :src="
               selectedPage
                 ? `https://graph.facebook.com/${selectedPage.id}/picture?type=small`
@@ -268,9 +337,21 @@
             :alt="selectedPage ? selectedPage.name : 'No page selected'"
             class="w-10 h-10 rounded-full object-cover"
             @error="handleImageError"
+          /> -->
+          <img
+            v-if="selectedPage"
+            :src="`https://graph.facebook.com/${selectedPage.id}/picture?type=small`"
+            :alt="selectedPage.name"
+            class="w-10 h-10 rounded-full object-cover"
+            @error="handleImageError"
+          />
+          <Icon
+            v-else
+            name="line-md:account-alert"
+            class="w-8 h-8 text-gray-400"
           />
           <div>
-            <p v-if="!selectedPage">No Page</p>
+            <p v-if="!selectedPage">Please Connect to Your Page</p>
             <p v-else class="font-semibold">{{ selectedPage.name }}</p>
             <!-- <div class="flex items-center space-x-1 text-gray-500 text-sm">
               <small>37 m</small>
@@ -284,68 +365,157 @@
           <p id="preview-caption"></p>
         </div>
 
-        <!-- Post Images -->
-        <!-- Post Images -->
-        <div class="mb-4">
-          <!-- Case 1: exactly 2 images -->
-          <div v-if="images.length === 2" class="w-full flex gap-2">
-            <img
-              v-for="(img, i) in images"
+        <!-- Post Files -->
+        <div v-if="selectedFiles.length > 0" class="mb-4">
+          <!-- Case 1: exactly 2 files -->
+          <div v-if="selectedFiles.length === 2" class="w-full flex gap-2">
+            <div
+              v-for="(file, i) in selectedFiles"
               :key="i"
-              :src="img"
+              class="w-1/2 cursor-pointer"
               @click="openModal(i)"
-              alt="post image"
-              class="w-1/2 h-128 object-cover rounded-lg shadow cursor-pointer"
-            />
+            >
+              <img
+                v-if="!isVideoFile(file)"
+                :src="getFilePreview(file)"
+                alt="post image"
+                class="w-full h-auto object-cover rounded-lg shadow"
+              />
+              <div
+                v-else
+                class="w-full relative rounded-lg shadow overflow-hidden"
+              >
+                <video
+                  :src="getFilePreview(file)"
+                  class="w-full h-auto object-cover"
+                  preload="metadata"
+                >
+                  Your browser does not support the video tag.
+                </video>
+                <div
+                  class="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20"
+                >
+                  <Icon name="majesticons:play" class="w-8 h-8 text-white" />
+                </div>
+                <div
+                  class="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1 truncate"
+                >
+                  {{ file.name }}
+                </div>
+              </div>
+            </div>
           </div>
 
-          <!-- Case 2: 1 image -->
+          <!-- Case 2: 1 file -->
           <div
-            v-else-if="images.length === 1"
-            class="w-full flex items-center justify-center"
+            v-else-if="selectedFiles.length === 1"
+            class="w-full flex items-center justify-center cursor-pointer"
+            @click="openModal(0)"
           >
             <img
-              :src="images[0]"
-              @click="openModal(0)"
+              v-if="!isVideoFile(selectedFiles[0])"
+              :src="getFilePreview(selectedFiles[0])"
               alt="post image"
-              class="w-full h-128 rounded-lg shadow cursor-pointer"
+              class="w-full h-auto object-cover rounded-lg shadow"
             />
+            <div
+              v-else
+              class="w-full relative rounded-lg shadow overflow-hidden"
+            >
+              <video
+                :src="getFilePreview(selectedFiles[0])"
+                class="w-full h-auto object-cover"
+                controls
+                preload="metadata"
+              >
+                Your browser does not support the video tag.
+              </video>
+              <div
+                class="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-sm p-2"
+              >
+                {{ selectedFiles[0].name }}
+              </div>
+            </div>
           </div>
 
-          <!-- Case 3: > 2 images -->
+          <!-- Case 3: > 2 files -->
           <div v-else class="w-full flex flex-col items-start gap-4">
-            <!-- First image large -->
-            <img
-              :src="images[0]"
-              alt="main post image"
-              class="w-full h-128 rounded-lg shadow cursor-pointer object-cover"
+            <!-- First file large -->
+            <div
+              class="w-full h-48 rounded-lg shadow cursor-pointer"
               @click="openModal(0)"
-            />
+            >
+              <img
+                v-if="!isVideoFile(selectedFiles[0])"
+                :src="getFilePreview(selectedFiles[0])"
+                alt="main post image"
+                class="w-full h-full rounded-lg object-cover"
+              />
+              <div
+                v-else
+                class="w-full h-full relative rounded-lg overflow-hidden"
+              >
+                <video
+                  :src="getFilePreview(selectedFiles[0])"
+                  class="w-full h-full object-cover"
+                  preload="metadata"
+                >
+                  Your browser does not support the video tag.
+                </video>
+                <div
+                  class="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20"
+                >
+                  <Icon name="majesticons:play" class="w-12 h-12 text-white" />
+                </div>
+                <div
+                  class="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-sm p-2"
+                >
+                  {{ selectedFiles[0].name }}
+                </div>
+              </div>
+            </div>
 
-            <!-- Remaining images -->
+            <!-- Remaining files -->
             <div
               class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 w-full mx-auto"
             >
               <div
-                v-for="(img, i) in images.slice(1, 5)"
+                v-for="(file, i) in selectedFiles.slice(1, 5)"
                 :key="i"
-                class="relative"
+                class="relative cursor-pointer"
+                @click="openModal(i + 1)"
               >
                 <img
-                  :src="img"
+                  v-if="!isVideoFile(file)"
+                  :src="getFilePreview(file)"
                   alt="post image"
-                  class="w-full h-40 object-cover rounded-lg shadow cursor-pointer"
-                  @click="openModal(i + 1)"
+                  class="w-full h-20 object-cover rounded-lg shadow"
                 />
+                <div
+                  v-else
+                  class="w-full h-20 relative rounded-lg shadow overflow-hidden"
+                >
+                  <video
+                    :src="getFilePreview(file)"
+                    class="w-full h-full object-cover"
+                    preload="metadata"
+                  >
+                    Your browser does not support the video tag.
+                  </video>
+                  <div
+                    class="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20"
+                  >
+                    <Icon name="majesticons:play" class="w-4 h-4 text-white" />
+                  </div>
+                </div>
 
                 <!-- Overlay if more remain -->
                 <div
-                  v-if="i === 3 && images.length > 5"
-                  class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-lg cursor-pointer"
-                  @click="openModal(i + 1)"
+                  v-if="i === 3 && selectedFiles.length > 5"
+                  class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-lg"
                 >
                   <span class="text-white text-lg font-semibold">
-                    +{{ images.length - 5 }}
+                    +{{ selectedFiles.length - 5 }}
                   </span>
                 </div>
               </div>
@@ -355,7 +525,7 @@
       </div>
     </div>
 
-    <!-- Modal for All Images -->
+    <!-- Modal for All Images and Videos -->
     <div
       v-if="showModal"
       class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50"
@@ -368,6 +538,25 @@
         ✕
       </button>
       <img
+        v-if="
+          selectedFiles.length > 0 && !isVideoFile(selectedFiles[currentIndex])
+        "
+        :src="getFilePreview(selectedFiles[currentIndex])"
+        alt="modal image"
+        class="max-h-[90%] max-w-[90%] rounded-lg shadow-lg"
+      />
+      <video
+        v-else-if="
+          selectedFiles.length > 0 && isVideoFile(selectedFiles[currentIndex])
+        "
+        :src="getFilePreview(selectedFiles[currentIndex])"
+        controls
+        class="max-h-[90%] max-w-[90%] rounded-lg shadow-lg"
+      >
+        Your browser does not support the video tag.
+      </video>
+      <img
+        v-else
         :src="images[currentIndex]"
         alt="modal image"
         class="max-h-[90%] max-w-[90%] rounded-lg shadow-lg"
@@ -403,6 +592,8 @@ const {
   selectPage,
   postToFacebook,
   postPhotoToFacebook,
+  postVideoToFacebook,
+  postWithFile,
   clearError,
   initialize,
 } = useFacebookPosting();
@@ -424,7 +615,17 @@ const platforms = ref({
 });
 
 // File input reference
+// File refs
 const fileInput = ref(null);
+const videoInput = ref(null);
+
+// Local error state for file validation
+const fileValidationError = ref(null);
+
+// Clear file validation error
+function clearFileValidationError() {
+  fileValidationError.value = null;
+}
 
 // Computed properties
 const canSubmit = computed(() => {
@@ -461,10 +662,220 @@ function handleImageError(event) {
   event.target.src = images[0];
 }
 
+// File validation constants
+const MAX_VIDEO_SIZE = 4 * 1024 * 1024 * 1024; // 4GB for Facebook
+const MAX_IMAGE_SIZE = 100 * 1024 * 1024; // 100MB for images
+const SUPPORTED_VIDEO_FORMATS = [
+  "video/mp4",
+  "video/mov",
+  "video/avi",
+  "video/webm",
+  "video/quicktime",
+];
+const SUPPORTED_IMAGE_FORMATS = [
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+];
+
+// Enhanced video validation
+async function validateVideoFile(file) {
+  return new Promise((resolve) => {
+    const video = document.createElement("video");
+    const errors = [];
+    const warnings = [];
+
+    video.onloadedmetadata = () => {
+      // Check video duration (Facebook has limits)
+      if (video.duration > 7200) {
+        // 2 hours max
+        errors.push(
+          `Video "${file.name}" is too long. Maximum duration is 2 hours.`
+        );
+      }
+
+      if (video.duration < 1) {
+        // At least 1 second
+        errors.push(
+          `Video "${file.name}" is too short. Minimum duration is 1 second.`
+        );
+      }
+
+      // Check resolution
+      if (video.videoWidth > 8192 || video.videoHeight > 8192) {
+        errors.push(
+          `Video "${file.name}" resolution is too high. Maximum is 8192x8192.`
+        );
+      }
+
+      if (video.videoWidth < 120 || video.videoHeight < 120) {
+        errors.push(
+          `Video "${file.name}" resolution is too low. Minimum is 120x120.`
+        );
+      }
+
+      // Check aspect ratio extremes
+      const aspectRatio = video.videoWidth / video.videoHeight;
+      if (aspectRatio > 3 || aspectRatio < 0.33) {
+        errors.push(
+          `Video "${
+            file.name
+          }" has an extreme aspect ratio (${aspectRatio.toFixed(
+            2
+          )}:1). Facebook prefers ratios between 1:3 and 3:1.`
+        );
+      }
+
+      // Warning for non-standard aspect ratios
+      if (aspectRatio < 0.5 || aspectRatio > 2) {
+        warnings.push(
+          `Video "${file.name}" has an unusual aspect ratio. Consider 16:9 (1.78:1) or 9:16 (0.56:1) for better compatibility.`
+        );
+      }
+
+      // Warning for very large files
+      if (file.size > 1024 * 1024 * 1024) {
+        // 1GB
+        warnings.push(
+          `Video "${file.name}" is very large (${formatFileSize(
+            file.size
+          )}). Consider compressing for faster upload.`
+        );
+      }
+
+      // Check if it's not MP4 format
+      if (file.type !== "video/mp4") {
+        warnings.push(
+          `Video "${file.name}" is ${file.type}. MP4 format is recommended for best compatibility.`
+        );
+      }
+
+      console.log(`Video metadata for ${file.name}:`, {
+        duration: video.duration,
+        width: video.videoWidth,
+        height: video.videoHeight,
+        aspectRatio: aspectRatio.toFixed(2),
+        size: formatFileSize(file.size),
+        type: file.type,
+      });
+
+      // Add warnings to errors for display
+      if (warnings.length > 0) {
+        errors.push(...warnings.map((w) => `⚠️ ${w}`));
+      }
+
+      URL.revokeObjectURL(video.src);
+      resolve(errors);
+    };
+
+    video.onerror = () => {
+      errors.push(
+        `Video "${file.name}" appears to be corrupted or in an unsupported format. Try converting to MP4 with H.264 codec.`
+      );
+      URL.revokeObjectURL(video.src);
+      resolve(errors);
+    };
+
+    video.src = URL.createObjectURL(file);
+  });
+}
+
+// File validation functions
+async function validateFile(file) {
+  const errors = [];
+
+  if (file.type.startsWith("video/")) {
+    // Basic video validation
+    if (file.size > MAX_VIDEO_SIZE) {
+      errors.push(
+        `Video file "${file.name}" is too large. Maximum size is 4GB.`
+      );
+    }
+
+    if (!SUPPORTED_VIDEO_FORMATS.includes(file.type)) {
+      errors.push(
+        `Video format "${file.type}" is not supported. Supported formats: MP4, MOV, AVI, WebM`
+      );
+    }
+
+    // Advanced video validation
+    const videoErrors = await validateVideoFile(file);
+    errors.push(...videoErrors);
+  } else if (file.type.startsWith("image/")) {
+    // Image validation
+    if (file.size > MAX_IMAGE_SIZE) {
+      errors.push(
+        `Image file "${file.name}" is too large. Maximum size is 100MB.`
+      );
+    }
+
+    if (!SUPPORTED_IMAGE_FORMATS.includes(file.type)) {
+      errors.push(
+        `Image format "${file.type}" is not supported. Supported formats: JPEG, PNG, GIF, WebP`
+      );
+    }
+  } else {
+    errors.push(
+      `File type "${file.type}" is not supported. Only images and videos are allowed.`
+    );
+  }
+
+  return errors;
+}
+
+function formatFileSize(bytes) {
+  if (bytes === 0) return "0 Bytes";
+  const k = 1024;
+  const sizes = ["Bytes", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+}
+
 // File handling
 function handleFileUpload(event) {
   const files = Array.from(event.target.files || []);
-  selectedFiles.value = [...selectedFiles.value, ...files];
+  validateAndAddFiles(files);
+}
+
+function handleVideoUpload(event) {
+  const files = Array.from(event.target.files || []);
+  validateAndAddFiles(files);
+}
+
+function validateAndAddFiles(files) {
+  const validFiles = [];
+  const validationErrors = [];
+
+  // Clear previous validation errors
+  fileValidationError.value = null;
+
+  // Use async validation for each file
+  Promise.all(files.map((file) => validateFile(file)))
+    .then((fileErrorsArray) => {
+      fileErrorsArray.forEach((errors, index) => {
+        if (errors.length === 0) {
+          validFiles.push(files[index]);
+        } else {
+          validationErrors.push(...errors);
+        }
+      });
+
+      if (validationErrors.length > 0) {
+        fileValidationError.value = validationErrors.join("; ");
+        console.error("File validation errors:", validationErrors);
+      }
+
+      if (validFiles.length > 0) {
+        selectedFiles.value = [...selectedFiles.value, ...validFiles];
+        console.log(`Added ${validFiles.length} valid files`);
+      }
+    })
+    .catch((error) => {
+      console.error("File validation failed:", error);
+      fileValidationError.value = "Failed to validate files. Please try again.";
+    });
 }
 
 function removeFile(index) {
@@ -474,6 +885,21 @@ function removeFile(index) {
 function triggerFileUpload() {
   fileInput.value?.click();
   console.log("triggered file upload");
+}
+
+function triggerVideoUpload() {
+  videoInput.value?.click();
+  console.log("triggered video upload");
+}
+
+// Generate preview URL for selected files
+function getFilePreview(file) {
+  return URL.createObjectURL(file);
+}
+
+// Check if file is video
+function isVideoFile(file) {
+  return file.type.startsWith("video/");
 }
 
 // Page selection
@@ -487,7 +913,7 @@ function onPageChange() {
 function displayCaption() {
   let input = document.querySelector("#caption").value;
   document.querySelector("#preview-caption").innerText = input;
-  console.log(input);
+  // console.log(input);
 }
 // Facebook login handler
 async function handleFacebookLogin() {
@@ -503,8 +929,22 @@ async function handleFacebookLogin() {
 // Form submission
 async function handleSubmit() {
   try {
+    // Clear any previous validation errors
+    fileValidationError.value = null;
+
     if (!postContent.value.trim()) {
       throw new Error("Post content is required");
+    }
+
+    // Validate files before submission (async)
+    const validationErrorsArray = await Promise.all(
+      selectedFiles.value.map((file) => validateFile(file))
+    );
+    const validationErrors = validationErrorsArray.flat();
+
+    if (validationErrors.length > 0) {
+      fileValidationError.value = validationErrors.join("; ");
+      throw new Error("Please fix file validation errors before posting");
     }
 
     // Prepare post data
@@ -518,24 +958,24 @@ async function handleSubmit() {
       postData.link = postLink.value.trim();
     }
 
+    let scheduledTime;
     if (schedulePost.value && scheduledDate.value) {
       const scheduleTime = new Date(scheduledDate.value);
-      postData.scheduled_publish_time = Math.floor(
-        scheduleTime.getTime() / 1000
-      ).toString();
+      scheduledTime = Math.floor(scheduleTime.getTime() / 1000);
+      postData.scheduled_publish_time = scheduledTime.toString();
     }
 
     // Post to Facebook if selected
     if (platforms.value.facebook && canPost.value) {
       if (selectedFiles.value.length > 0) {
-        // Post with images
+        // Post with files using the new file upload methods
         for (const file of selectedFiles.value) {
-          await postPhotoToFacebook({
-            file: file,
-            caption: postContent.value.trim(),
-            published: !schedulePost.value,
-            scheduled_publish_time: postData.scheduled_publish_time,
-          });
+          console.log(
+            `📤 Uploading ${
+              file.type.startsWith("video/") ? "video" : "image"
+            }: ${file.name} (${formatFileSize(file.size)})`
+          );
+          await postWithFile(postContent.value.trim(), file, scheduledTime);
         }
       } else {
         // Text post
@@ -547,6 +987,23 @@ async function handleSubmit() {
     resetForm();
   } catch (err) {
     console.error("❌ Post submission failed:", err);
+
+    // Provide more specific error messages for common video upload issues
+    if (err.message && err.message.includes("video file")) {
+      // This is a video upload specific error
+      if (err.message.includes("problem uploading")) {
+        const videoFiles = selectedFiles.value.filter((f) =>
+          f.type.startsWith("video/")
+        );
+        if (videoFiles.length > 0) {
+          const fileInfo = videoFiles
+            .map((f) => `${f.name} (${formatFileSize(f.size)}, ${f.type})`)
+            .join(", ");
+          fileValidationError.value = `Video upload failed: ${fileInfo}. Try using MP4 format with H.264 codec, or reduce file size.`;
+        }
+      }
+    }
+
     // Error is handled by the composable and displayed in the UI
   }
 }
@@ -558,8 +1015,12 @@ function resetForm() {
   selectedFiles.value = [];
   schedulePost.value = false;
   scheduledDate.value = "";
+  fileValidationError.value = null;
   if (fileInput.value) {
     fileInput.value.value = "";
+  }
+  if (videoInput.value) {
+    videoInput.value.value = "";
   }
 }
 

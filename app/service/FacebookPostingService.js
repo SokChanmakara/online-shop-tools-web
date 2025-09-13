@@ -1,7 +1,8 @@
 // FacebookPostingService.js
 class FacebookPostingService {
   constructor() {
-    this.baseURL = 'http://localhost:3000/auth'; // Your backend URL
+    this.baseURL = 'http://localhost:3000/auth'; // Your backend URL for auth
+    this.backendURL = 'http://localhost:3000'; // Backend URL for file uploads
     this.facebookGraphURL = 'https://graph.facebook.com/v23.0';
   }
 
@@ -271,39 +272,341 @@ class FacebookPostingService {
     }
   }
 
-  /**
-   * Upload photo file to Facebook and get URL
-   * This is a helper method for uploading files directly to Facebook
-   * @param {string} pageId - Facebook page ID
-   * @param {string} pageAccessToken - Page access token
-   * @param {File} file - File object
+    /**
+   * Upload file using backend proxy (to avoid CORS issues)
+   * @param {File} file - File object to upload
+   * @param {string} userAccessToken - User access token
+   * @param {string} appId - Facebook App ID
    */
-  async uploadPhoto(pageId, pageAccessToken, file) {
-    console.log('📤 Uploading photo to Facebook...', { pageId, fileName: file.name });
+  async uploadFileToFacebook(file, userAccessToken, appId) {
+    console.log('📤 Starting Facebook file upload via backend...', { 
+      fileName: file.name, 
+      fileSize: file.size, 
+      fileType: file.type 
+    });
     
     try {
-      const url = `${this.facebookGraphURL}/${pageId}/photos`;
-      
       const formData = new FormData();
-      formData.append('source', file);
-      formData.append('access_token', pageAccessToken);
-      formData.append('published', 'false'); // Upload without publishing first
+      formData.append('file', file);
+      formData.append('userAccessToken', userAccessToken);
+      formData.append('appId', appId);
 
-      const response = await fetch(url, {
+      const response = await fetch(`${this.backendURL}/facebook/upload-file`, {
         method: 'POST',
         body: formData,
       });
 
       const result = await response.json();
-      console.log('📤 Facebook photo upload response:', result);
+      console.log('📤 Backend upload response:', result);
 
       if (!response.ok) {
-        throw new Error(result.error?.message || 'Failed to upload photo to Facebook');
+        throw new Error(result.message || 'Failed to upload file');
+      }
+
+      return result.handle; // Return file handle
+      
+    } catch (error) {
+      console.error('❌ Facebook file upload failed:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Upload photo file to Facebook and post it via backend
+   * @param {string} pageId - Facebook page ID
+   * @param {string} pageAccessToken - Page access token
+   * @param {string} userAccessToken - User access token
+   * @param {string} appId - Facebook App ID
+   * @param {File} file - Photo file object
+   * @param {object} [options] - Additional options
+   */
+  async uploadAndPostPhoto(pageId, pageAccessToken, userAccessToken, appId, file, options = {}) {
+    console.log('📸 Uploading and posting photo via backend...', { pageId, fileName: file.name });
+    
+    try {
+      // Step 1: Upload file to get handle
+      const fileHandle = await this.uploadFileToFacebook(file, userAccessToken, appId);
+      
+      // Step 2: Post photo using file handle via backend
+      const response = await fetch(`${this.backendURL}/facebook/post-photo`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          pageId,
+          pageAccessToken,
+          fileHandle,
+          caption: options.caption,
+          scheduled_publish_time: options.scheduled_publish_time,
+          published: options.published !== undefined ? options.published : true
+        }),
+      });
+
+      const result = await response.json();
+      console.log('� Photo post response:', result);
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Failed to post photo');
       }
 
       return result;
     } catch (error) {
-      console.error('❌ Facebook photo upload failed:', error);
+      console.error('❌ Photo upload and post failed:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Upload video file to Facebook and post it via backend (using direct upload)
+   * @param {string} pageId - Facebook page ID
+   * @param {string} pageAccessToken - Page access token
+   * @param {string} userAccessToken - User access token
+   * @param {string} appId - Facebook App ID
+   * @param {File} file - Video file object
+   * @param {object} [options] - Additional options
+   */
+  async uploadAndPostVideo(pageId, pageAccessToken, userAccessToken, appId, file, options = {}) {
+    console.log('🎥 Uploading and posting video via backend (direct)...', { pageId, fileName: file.name });
+    
+    try {
+      // For videos, use direct upload instead of file handle approach
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('pageId', pageId);
+      formData.append('pageAccessToken', pageAccessToken);
+      
+      if (options.title) {
+        formData.append('title', options.title);
+      }
+      
+      if (options.description) {
+        formData.append('description', options.description);
+      }
+
+      const response = await fetch(`${this.backendURL}/facebook/post-video-direct`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      const result = await response.json();
+      console.log('🎥 Video post response:', result);
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Failed to post video');
+      }
+
+      return result;
+    } catch (error) {
+      console.error('❌ Video upload and post failed:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Step 1: Start an upload session
+   */
+  async startUploadSession(file, userAccessToken, appId) {
+    console.log('📤 Starting upload session...');
+    
+    try {
+      const url = `${this.facebookGraphURL}/${appId}/uploads`;
+      const params = new URLSearchParams({
+        file_name: file.name,
+        file_length: file.size.toString(),
+        file_type: file.type,
+        access_token: userAccessToken
+      });
+
+      const response = await fetch(`${url}?${params}`, {
+        method: 'POST',
+      });
+
+      const result = await response.json();
+      console.log('📤 Upload session response:', result);
+
+      if (!response.ok) {
+        throw new Error(result.error?.message || 'Failed to start upload session');
+      }
+
+      return result;
+    } catch (error) {
+      console.error('❌ Failed to start upload session:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Step 2: Upload file content
+   */
+  async uploadFileContent(file, userAccessToken, uploadSessionId) {
+    console.log('📤 Uploading file content...');
+    
+    try {
+      const url = `${this.facebookGraphURL}/${uploadSessionId}`;
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `OAuth ${userAccessToken}`,
+          'file_offset': '0',
+        },
+        body: file
+      });
+
+      const result = await response.json();
+      console.log('📤 File upload response:', result);
+
+      if (!response.ok) {
+        throw new Error(result.error?.message || 'Failed to upload file content');
+      }
+
+      return result;
+    } catch (error) {
+      console.error('❌ Failed to upload file content:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Upload photo file to Facebook and post it
+   * @param {string} pageId - Facebook page ID
+   * @param {string} pageAccessToken - Page access token
+   * @param {string} userAccessToken - User access token
+   * @param {string} appId - Facebook App ID
+   * @param {File} file - Photo file object
+   * @param {object} [options] - Additional options
+   */
+  async uploadAndPostPhoto(pageId, pageAccessToken, userAccessToken, appId, file, options = {}) {
+    console.log('� Uploading and posting photo...', { pageId, fileName: file.name });
+    
+    try {
+      // Upload file to get handle
+      const fileHandle = await this.uploadFileToFacebook(file, userAccessToken, appId);
+      
+      // Post photo using file handle
+      const url = `${this.facebookGraphURL}/${pageId}/photos`;
+      
+      const formData = new URLSearchParams();
+      formData.append('fbuploader_photo_file_chunk', fileHandle);
+      formData.append('access_token', pageAccessToken);
+      formData.append('published', String(options.published !== undefined ? options.published : true));
+
+      // Add optional fields
+      if (options.caption) {
+        formData.append('caption', options.caption);
+      }
+      
+      if (options.scheduled_publish_time) {
+        formData.append('scheduled_publish_time', options.scheduled_publish_time);
+        formData.append('published', 'false');
+      }
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: formData,
+      });
+
+      const result = await response.json();
+      console.log('� Photo post response:', result);
+
+      if (!response.ok) {
+        throw new Error(result.error?.message || 'Failed to post photo');
+      }
+
+      return result;
+    } catch (error) {
+      console.error('❌ Photo upload and post failed:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Upload video file to Facebook and post it
+   * @param {string} pageId - Facebook page ID
+   * @param {string} pageAccessToken - Page access token
+   * @param {string} userAccessToken - User access token
+   * @param {string} appId - Facebook App ID
+   * @param {File} file - Video file object
+   * @param {object} [options] - Additional options
+   */
+  async uploadAndPostVideo(pageId, pageAccessToken, userAccessToken, appId, file, options = {}) {
+    console.log('🎥 Uploading and posting video...', { pageId, fileName: file.name });
+    
+    try {
+      // Upload file to get handle
+      const fileHandle = await this.uploadFileToFacebook(file, userAccessToken, appId);
+      
+      // Clean the file handle - remove any newlines and take only the first handle if multiple
+      const cleanHandle = fileHandle.split('\n')[0].trim();
+      console.log('🎥 Using cleaned file handle:', cleanHandle);
+      
+      // Validate handle format
+      if (!cleanHandle || cleanHandle.length < 10) {
+        throw new Error('Invalid file handle received from upload');
+      }
+      
+      // Post video using file handle
+      const url = `https://graph-video.facebook.com/${this.facebookGraphURL.split('/').pop()}/${pageId}/videos`;
+      
+      const formData = new URLSearchParams();
+      formData.append('fbuploader_video_file_chunk', cleanHandle);
+      formData.append('access_token', pageAccessToken);
+      formData.append('published', 'true'); // Explicitly set published status
+
+      // Add optional fields
+      if (options.title) {
+        formData.append('title', options.title);
+      }
+      
+      if (options.description) {
+        formData.append('description', options.description);
+      }
+      
+      // Add scheduling if provided
+      if (options.scheduled_publish_time) {
+        formData.append('published', 'false');
+        formData.append('scheduled_publish_time', options.scheduled_publish_time);
+      }
+
+      console.log('🎥 Video post request:', { 
+        url, 
+        pageId, 
+        handleLength: cleanHandle.length,
+        hasTitle: !!options.title,
+        hasDescription: !!options.description,
+        isScheduled: !!options.scheduled_publish_time
+      });
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: formData,
+      });
+
+      const result = await response.json();
+      console.log('🎥 Video post response:', result);
+
+      if (!response.ok) {
+        const errorMessage = result.error?.message || 'Failed to post video';
+        console.error('🎥 Video post error details:', {
+          error: result.error,
+          status: response.status,
+          statusText: response.statusText,
+          url,
+          handle: cleanHandle.substring(0, 100) + '...' // Log first 100 chars of handle
+        });
+        throw new Error(errorMessage);
+      }
+
+      return result;
+    } catch (error) {
+      console.error('❌ Video upload and post failed:', error);
       throw error;
     }
   }

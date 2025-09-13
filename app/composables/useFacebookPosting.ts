@@ -9,6 +9,11 @@ interface FacebookPage {
   access_token: string
   category: string
   tasks?: string[]
+  picture?: {
+    data: {
+      url: string
+    }
+  }
 }
 
 interface PostData {
@@ -57,12 +62,25 @@ export const useFacebookPosting = () => {
 
   const hasPages = computed(() => pages.value.length > 0)
 
+  // Get runtime config for Facebook App ID
+  const runtimeConfig = useRuntimeConfig()
+
   // Helper to get JWT token
   const getToken = () => {
     if (process.client) {
       return localStorage.getItem('jwt_token')
     }
     return null
+  }
+
+  // Helper to get user access token
+  const getUserAccessToken = async () => {
+    try {
+      return await FacebookPostingService.getCurrentUserAccessToken()
+    } catch (error) {
+      console.warn('Could not get user access token from SDK:', error)
+      return null
+    }
   }
 
   // Login with Facebook
@@ -209,8 +227,137 @@ export const useFacebookPosting = () => {
     }
   }
 
-  // Post photo to Facebook
-  const postPhotoToFacebook = async (photoData: PhotoData) => {
+  // Post photo to Facebook using proper file upload
+  const postPhotoToFacebook = async (file: File, caption: string = '', scheduledTime?: number) => {
+    if (!selectedPage.value) {
+      throw new Error('No page selected')
+    }
+
+    const userAccessToken = await getUserAccessToken()
+    if (!userAccessToken) {
+      throw new Error('No user access token available')
+    }
+
+    isPosting.value = true
+    error.value = null
+
+    try {
+      const pageId = selectedPage.value.id
+      const pageAccessToken = selectedPage.value.access_token
+      const appId = runtimeConfig.public.facebookAppId
+
+      console.log('📸 Posting photo with proper upload...', { 
+        pageId, 
+        fileName: file.name, 
+        caption,
+        scheduledTime 
+      })
+
+      // Use the new upload and post method
+      const result = await FacebookPostingService.uploadAndPostPhoto(
+        pageId,
+        pageAccessToken,
+        userAccessToken,
+        appId,
+        file,
+        {
+          caption,
+          scheduled_publish_time: scheduledTime,
+          published: !scheduledTime // Publish immediately if no schedule time
+        }
+      )
+
+      lastPostResult.value = result
+      console.log('✅ Photo posted successfully:', result)
+      return result
+
+    } catch (err) {
+      console.error('❌ Photo posting failed:', err)
+      error.value = err instanceof Error ? err.message : 'Failed to post photo'
+      throw err
+    } finally {
+      isPosting.value = false
+    }
+  }
+
+  // Post video to Facebook using proper file upload
+  const postVideoToFacebook = async (file: File, title: string = '', description: string = '', scheduledTime?: number) => {
+    if (!selectedPage.value) {
+      throw new Error('No page selected')
+    }
+
+    const userAccessToken = await getUserAccessToken()
+    if (!userAccessToken) {
+      throw new Error('No user access token available')
+    }
+
+    isPosting.value = true
+    error.value = null
+
+    try {
+      const pageId = selectedPage.value.id
+      const pageAccessToken = selectedPage.value.access_token
+      const appId = runtimeConfig.public.facebookAppId
+
+      console.log('🎥 Posting video with proper upload...', { 
+        pageId, 
+        fileName: file.name, 
+        fileSize: file.size,
+        fileType: file.type,
+        title,
+        description,
+        scheduledTime
+      })
+
+      // Prepare options
+      const options: any = {
+        title,
+        description
+      }
+
+      // Add scheduling if provided
+      if (scheduledTime) {
+        options.scheduled_publish_time = scheduledTime.toString()
+      }
+
+      // Use the new upload and post method
+      const result = await FacebookPostingService.uploadAndPostVideo(
+        pageId,
+        pageAccessToken,
+        userAccessToken,
+        appId,
+        file,
+        options
+      )
+
+      lastPostResult.value = result
+      console.log('✅ Video posted successfully:', result)
+      return result
+
+    } catch (err) {
+      console.error('❌ Video posting failed:', err)
+      error.value = err instanceof Error ? err.message : 'Failed to post video'
+      throw err
+    } finally {
+      isPosting.value = false
+    }
+  }
+
+  // Post content with file to Facebook
+  const postWithFile = async (content: string, file: File, scheduledTime?: number) => {
+    const fileType = file.type
+    
+    if (fileType.startsWith('image/')) {
+      return await postPhotoToFacebook(file, content, scheduledTime)
+    } else if (fileType.startsWith('video/')) {
+      return await postVideoToFacebook(file, content, content, scheduledTime) // Use content as both title and description
+    } else {
+      throw new Error(`Unsupported file type: ${fileType}`)
+    }
+  }
+
+  // Legacy photo posting method (kept for compatibility)
+  const postPhotoToFacebookLegacy = async (photoData: PhotoData) => {
     if (!canPost.value) {
       throw new Error('Cannot post: missing requirements')
     }
@@ -226,30 +373,10 @@ export const useFacebookPosting = () => {
       let result
 
       if (photoData.file) {
-        // Upload file first, then publish
-        const uploadResult = await FacebookPostingService.uploadPhoto(
-          selectedPage.value.id,
-          selectedPage.value.access_token,
-          photoData.file
-        )
-
-        // If we want to publish with caption, we need to update the photo
-        if (photoData.caption) {
-          result = await FacebookPostingService.postPhotoToPage(
-            selectedPage.value.id,
-            selectedPage.value.access_token,
-            {
-              url: `https://graph.facebook.com/${uploadResult.id}/picture`,
-              caption: photoData.caption,
-              published: photoData.published,
-              scheduled_publish_time: photoData.scheduled_publish_time
-            }
-          )
-        } else {
-          result = uploadResult
-        }
+        // Use the new upload method for files
+        return await postPhotoToFacebook(photoData.file, photoData.caption || '', photoData.scheduled_publish_time ? parseInt(photoData.scheduled_publish_time) : undefined)
       } else if (photoData.url) {
-        // Post photo by URL
+        // Post photo by URL (direct method)
         result = await FacebookPostingService.postPhotoToPage(
           selectedPage.value.id,
           selectedPage.value.access_token,
@@ -411,6 +538,9 @@ export const useFacebookPosting = () => {
     validatePermissions,
     postToFacebook,
     postPhotoToFacebook,
+    postVideoToFacebook,
+    postWithFile,
+    postPhotoToFacebookLegacy,
     getPagePosts,
     updatePost,
     deletePost,
@@ -420,6 +550,7 @@ export const useFacebookPosting = () => {
     
     // Helpers
     schedulePost,
-    createGeoTargeting
+    createGeoTargeting,
+    getUserAccessToken
   }
 }
