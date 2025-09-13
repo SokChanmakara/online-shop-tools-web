@@ -106,7 +106,6 @@
       <form @submit.prevent="handleSubmit" class="w-full">
         <div class="flex flex-col gap-4">
           <textarea
-            v-on:keyup="displayCaption()"
             id="caption"
             v-model="postContent"
             rows="6"
@@ -362,7 +361,7 @@
 
         <!-- Post text -->
         <div class="my-4">
-          <p id="preview-caption"></p>
+          <p class="whitespace-pre-wrap">{{ postContent }}</p>
         </div>
 
         <!-- Post Files -->
@@ -568,7 +567,7 @@
 <script setup>
 import image from "@/assets/images/image.png";
 import CreatePostPopUp from "@/components/create_post/Pop-up.vue";
-import { ref, watch, computed, onMounted } from "vue";
+import { ref, watch, computed, onMounted, onUnmounted } from "vue";
 import { useFacebookPosting } from "@/composables/useFacebookPosting";
 import { useAuth } from "@/composables/useAuth";
 
@@ -613,6 +612,9 @@ const platforms = ref({
   tiktok: false,
   instagram: false,
 });
+
+// File preview URLs cache to prevent video reloading
+const filePreviewUrls = ref(new Map());
 
 // File input reference
 // File refs
@@ -881,6 +883,11 @@ function validateAndAddFiles(files) {
 }
 
 function removeFile(index) {
+  const fileToRemove = selectedFiles.value[index];
+  
+  // Clean up the blob URL before removing the file
+  cleanupFileUrl(fileToRemove);
+  
   selectedFiles.value.splice(index, 1);
 }
 
@@ -896,7 +903,28 @@ function triggerVideoUpload() {
 
 // Generate preview URL for selected files
 function getFilePreview(file) {
-  return URL.createObjectURL(file);
+  // Use file name and size as a unique key
+  const fileKey = `${file.name}-${file.size}-${file.lastModified}`;
+  
+  // Return cached URL if it exists
+  if (filePreviewUrls.value.has(fileKey)) {
+    return filePreviewUrls.value.get(fileKey);
+  }
+  
+  // Create new URL and cache it
+  const url = URL.createObjectURL(file);
+  filePreviewUrls.value.set(fileKey, url);
+  return url;
+}
+
+// Clean up blob URLs when files are removed
+function cleanupFileUrl(file) {
+  const fileKey = `${file.name}-${file.size}-${file.lastModified}`;
+  const url = filePreviewUrls.value.get(fileKey);
+  if (url) {
+    URL.revokeObjectURL(url);
+    filePreviewUrls.value.delete(fileKey);
+  }
 }
 
 // Check if file is video
@@ -911,12 +939,7 @@ function onPageChange() {
     selectPage(page);
   }
 }
-// Display input caption
-function displayCaption() {
-  let input = document.querySelector("#caption").value;
-  document.querySelector("#preview-caption").innerText = input;
-  // console.log(input);
-}
+
 // Facebook login handler
 async function handleFacebookLogin() {
   try {
@@ -1012,12 +1035,17 @@ async function handleSubmit() {
 
 // Reset form
 function resetForm() {
+  // Clean up all blob URLs before clearing files
+  selectedFiles.value.forEach(file => cleanupFileUrl(file));
+  
   postContent.value = "";
   postLink.value = "";
   selectedFiles.value = [];
   schedulePost.value = false;
   scheduledDate.value = "";
   fileValidationError.value = null;
+  filePreviewUrls.value.clear();
+  
   if (fileInput.value) {
     fileInput.value.value = "";
   }
@@ -1078,5 +1106,14 @@ onMounted(async () => {
       selectedPageId.value = pages.value[0].id;
     }
   }
+});
+
+// Cleanup blob URLs when component is unmounted
+onUnmounted(() => {
+  // Clean up all blob URLs to prevent memory leaks
+  filePreviewUrls.value.forEach(url => {
+    URL.revokeObjectURL(url);
+  });
+  filePreviewUrls.value.clear();
 });
 </script>
