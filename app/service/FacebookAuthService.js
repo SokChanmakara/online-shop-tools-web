@@ -72,6 +72,35 @@ class FacebookAuthService {
    */
 
   /**
+   * Get Facebook access token for the authenticated user
+   */
+  async getFacebookAccessToken(jwtToken) {
+    console.log('🔑 Fetching Facebook access token...');
+    
+    try {
+      const response = await fetch(`${this.baseURL}/profile/facebook/access-token`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${jwtToken}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const data = await response.json();
+      console.log('🔑 Facebook access token response:', data);
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to fetch Facebook access token');
+      }
+
+      return data.accessToken;
+    } catch (error) {
+      console.error('❌ Facebook access token fetch failed:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Get user's Facebook pages
    */
   async getUserPages(token) {
