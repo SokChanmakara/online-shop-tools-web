@@ -9,7 +9,7 @@
 
       <!-- Facebook Authentication Status -->
       <div
-        v-if="!isLoggedIn"
+        v-if="!isAuthenticated"
         class="mb-4 p-4 bg-yellow-100 border border-yellow-400 rounded-lg"
       >
         <p class="text-yellow-800">
@@ -25,7 +25,7 @@
 
       <!-- Facebook Connection Status -->
       <div
-        v-if="isLoggedIn && !hasPages && !isLoading"
+        v-if="isAuthenticated && !hasPages && !isLoading"
         class="mb-4 p-4 bg-blue-100 border border-blue-400 rounded-lg"
       >
         <p class="text-blue-800">
@@ -42,7 +42,7 @@
       </div>
 
       <!-- Facebook Page Selection -->
-      <div v-if="isLoggedIn && hasPages" class="mb-4">
+      <div v-if="isAuthenticated && hasPages" class="mb-4">
         <label class="block text-sm font-medium text-gray-700 mb-2">
           Select Facebook Page:
         </label>
@@ -60,7 +60,7 @@
 
       <!-- Loading Pages -->
       <div
-        v-if="isLoggedIn && isLoading"
+        v-if="isAuthenticated && isLoading"
         class="mb-4 p-4 bg-blue-100 border border-blue-400 rounded-lg"
       >
         <p class="text-blue-800">📄 Loading your Facebook pages...</p>
@@ -599,7 +599,7 @@ const {
 } = useFacebookPosting();
 
 // Auth composable
-const { isLoggedIn } = useAuth();
+const { isLoggedIn, hasFacebookToken } = useAuth();
 
 // Form data
 const postContent = ref("");
@@ -639,6 +639,8 @@ const canSubmit = computed(() => {
 
   return hasContent && hasPlatformSelected && facebookReady && !isPosting.value;
 });
+
+const isAuthenticated = computed(() => isLoggedIn.value || hasFacebookToken.value);
 
 const minScheduleDate = computed(() => {
   const now = new Date();
@@ -1068,7 +1070,7 @@ function stopResize() {
 
 // Initialize Facebook posting when component mounts
 onMounted(async () => {
-  if (isLoggedIn.value) {
+  if (isAuthenticated.value) {
     await initialize();
 
     // Auto-select first page if only one exists

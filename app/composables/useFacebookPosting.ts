@@ -50,11 +50,11 @@ export const useFacebookPosting = () => {
   } | null>(null)
 
   // Get auth composable
-  const { isLoggedIn } = useAuth()
+  const { isLoggedIn, hasFacebookToken, getFacebookToken } = useAuth()
 
   // Computed
   const canPost = computed(() => {
-    return isLoggedIn.value && 
+    return (isLoggedIn.value || hasFacebookToken.value) && 
            selectedPage.value && 
            permissions.value?.hasRequiredPermissions && 
            !isPosting.value
@@ -76,9 +76,23 @@ export const useFacebookPosting = () => {
   // Helper to get user access token
   const getUserAccessToken = async () => {
     try {
-      return await FacebookPostingService.getCurrentUserAccessToken()
+      // First try to get from Facebook SDK
+      try {
+        return await FacebookPostingService.getCurrentUserAccessToken()
+      } catch (sdkError) {
+        console.warn('Facebook SDK not available, trying stored token...')
+        
+        // Fallback to stored Facebook token
+        const storedToken = getFacebookToken()
+        if (storedToken) {
+          console.log('🔑 Using stored Facebook token')
+          return storedToken
+        }
+        
+        throw new Error('No Facebook access token available')
+      }
     } catch (error) {
-      console.warn('Could not get user access token from SDK:', error)
+      console.warn('Could not get user access token:', error)
       return null
     }
   }
@@ -107,8 +121,8 @@ export const useFacebookPosting = () => {
 
   // Load user's Facebook pages
   const loadPages = async () => {
-    if (!isLoggedIn.value) {
-      error.value = 'User not logged in'
+    if (!isLoggedIn.value && !hasFacebookToken.value) {
+      error.value = 'User not logged in and no Facebook token available'
       return
     }
 
@@ -123,16 +137,23 @@ export const useFacebookPosting = () => {
         facebookAccessToken = await FacebookPostingService.getCurrentUserAccessToken()
         console.log('🔑 Got Facebook access token from SDK')
       } catch (sdkError) {
-        console.log('⚠️ Facebook SDK not available, trying backend...')
+        console.log('⚠️ Facebook SDK not available, trying stored token...')
         
-        // Fallback to backend if available
-        const token = getToken()
-        if (token) {
-          try {
-            facebookAccessToken = await FacebookAuthService.getFacebookAccessToken(token)
-            console.log('🔑 Got Facebook access token from backend')
-          } catch (backendError) {
-            console.log('⚠️ Backend access token fetch failed, user may need to re-authenticate')
+        // Try stored Facebook token
+        facebookAccessToken = getFacebookToken()
+        
+        if (facebookAccessToken) {
+          console.log('🔑 Using stored Facebook token')
+        } else {
+          // Fallback to backend if JWT token is available
+          const token = getToken()
+          if (token) {
+            try {
+              facebookAccessToken = await FacebookAuthService.getFacebookAccessToken(token)
+              console.log('🔑 Got Facebook access token from backend')
+            } catch (backendError) {
+              console.log('⚠️ Backend access token fetch failed, user may need to re-authenticate')
+            }
           }
         }
       }
@@ -167,19 +188,14 @@ export const useFacebookPosting = () => {
 
   // Validate permissions for the current user
   const validatePermissions = async () => {
-    if (!isLoggedIn.value) {
-      error.value = 'User not logged in'
+    if (!isLoggedIn.value && !hasFacebookToken.value) {
+      error.value = 'User not logged in and no Facebook token available'
       return false
     }
 
     try {
-      const token = getToken()
-      if (!token) {
-        throw new Error('No authentication token found')
-      }
-
-      // For now, we'll assume permissions are valid if user is logged in
-      // In a real implementation, you'd want to check this through your backend
+      // For now, we'll assume permissions are valid if user has any authentication
+      // In a real implementation, you'd want to check this through your backend or Facebook SDK
       permissions.value = {
         hasRequiredPermissions: true,
         grantedPermissions: ['pages_show_list', 'pages_manage_posts'],
@@ -509,7 +525,7 @@ export const useFacebookPosting = () => {
 
   // Initialize - load pages and validate permissions if logged in
   const initialize = async () => {
-    if (isLoggedIn.value) {
+    if (isLoggedIn.value || hasFacebookToken.value) {
       await Promise.all([
         loadPages(),
         validatePermissions()

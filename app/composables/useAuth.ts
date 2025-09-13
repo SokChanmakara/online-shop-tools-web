@@ -19,9 +19,21 @@ export const useAuth = () => {
     path: '/',
   })
 
+  // Facebook token cookie for SSR support
+  const facebookTokenCookie = useCookie<string | null>('facebook_token', {
+    sameSite: 'lax',
+    secure: false,
+    path: '/',
+  })
+
   const isLoggedIn: ComputedRef<boolean> = computed(() => {
     if (process.client) return !!localStorage.getItem('jwt_token')
     return !!tokenCookie.value
+  })
+
+  const hasFacebookToken: ComputedRef<boolean> = computed(() => {
+    if (process.client) return !!localStorage.getItem('facebook_token')
+    return !!facebookTokenCookie.value
   })
 
   const setToken = (token: string | null) => {
@@ -31,6 +43,22 @@ export const useAuth = () => {
       if (token) localStorage.setItem('jwt_token', token)
       else localStorage.removeItem('jwt_token')
     }
+  }
+
+  const setFacebookToken = (token: string | null) => {
+    // Keep cookie in sync for SSR middleware
+    facebookTokenCookie.value = token
+    if (process.client) {
+      if (token) localStorage.setItem('facebook_token', token)
+      else localStorage.removeItem('facebook_token')
+    }
+  }
+
+  const getFacebookToken = () => {
+    if (process.client) {
+      return localStorage.getItem('facebook_token')
+    }
+    return facebookTokenCookie.value
   }
 
   const logout = async () => {
@@ -48,6 +76,7 @@ export const useAuth = () => {
 
     // Clear client/server tokens
     setToken(null)
+    setFacebookToken(null)
     user.value = null
 
     // Best-effort Facebook SDK logout on client
@@ -63,5 +92,5 @@ export const useAuth = () => {
     } catch {}
   }
 
-  return { user, isLoggedIn, setToken, logout }
+  return { user, isLoggedIn, hasFacebookToken, setToken, setFacebookToken, getFacebookToken, logout }
 }
