@@ -2,6 +2,7 @@ import basicSsl from "@vitejs/plugin-basic-ssl";
 
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
+  devtools: { enabled: true },
   vite: {
     plugins: process.env.NODE_ENV === "production" ? [] : [basicSsl()],
   },

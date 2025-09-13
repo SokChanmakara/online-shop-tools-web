@@ -38,9 +38,96 @@ class FacebookAuthService {
     }
   }
 
+    /**
+   * Get basic user profile data (name and email only)
+   */
+  async getUserProfile(facebookToken) {
+    console.log('📊 Fetching basic user profile data...');
+    
+    try {
+      const response = await fetch(`${this.baseURL}/profile/facebook`, {
+        method: 'GET',
+        headers: {
+          'fb-token': facebookToken,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const data = await response.json();
+      console.log('📊 User profile response:', data);
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to fetch user profile');
+      }
+
+      return data;
+    } catch (error) {
+      console.error('❌ User profile fetch failed:', error);
+      throw error;
+    }
+  }
+
   /**
    * Verify JWT token with backend
    */
+
+  /**
+   * Get user's Facebook pages
+   */
+  async getUserPages(token) {
+    console.log('📄 Fetching user pages...');
+    
+    try {
+      const response = await fetch(`${this.baseURL}/profile/facebook/pages`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const data = await response.json();
+      console.log('📄 User pages response:', data);
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to fetch user pages');
+      }
+
+      return data;
+    } catch (error) {
+      console.error('❌ User pages fetch failed:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get user's Facebook photos
+   */
+  async getUserPhotos(token, limit = 10) {
+    console.log('📸 Fetching user photos...');
+    
+    try {
+      const response = await fetch(`${this.baseURL}/profile/facebook/photos?limit=${limit}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const data = await response.json();
+      console.log('📸 User photos response:', data);
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to fetch user photos');
+      }
+
+      return data;
+    } catch (error) {
+      console.error('❌ User photos fetch failed:', error);
+      throw error;
+    }
+  }
   async verifyToken(token) {
     console.log('� Verifying token with backend...');
     

@@ -264,7 +264,7 @@ export default {
       // Clear JWT token
       const storedToken = localStorage.getItem('jwt_token');
       if (storedToken) {
-        console.log('� Found JWT token, logging out from backend...');
+        console.log('🔄 Found JWT token, logging out from backend...');
         try {
           await FacebookAuthService.logout(storedToken);
           console.log('✅ Backend logout successful');
@@ -273,6 +273,13 @@ export default {
         }
         localStorage.removeItem('jwt_token');
         console.log('🗑️ JWT token removed from localStorage');
+      }
+      
+      // Clear Facebook token
+      const facebookToken = localStorage.getItem('facebook_token');
+      if (facebookToken) {
+        localStorage.removeItem('facebook_token');
+        console.log('🗑️ Facebook token removed from localStorage');
       }
       
   // Clear Facebook SDK session if available
@@ -336,6 +343,12 @@ export default {
             localStorage.setItem('jwt_token', authResult.accessToken);
             console.log('💾 JWT token stored in localStorage');
             setJwtCookie(authResult.accessToken)
+          }
+          
+          // Store the Facebook token for Facebook API calls
+          if (authResult.facebookToken) {
+            localStorage.setItem('facebook_token', authResult.facebookToken);
+            console.log('💾 Facebook token stored in localStorage');
           }
           
           // Update user state
