@@ -1,5 +1,7 @@
+import { useAuth } from '@/composables/useAuth'
 // middleware/auth.ts
 export default defineNuxtRouteMiddleware(async (to, from) => {
+  
   // Skip middleware on server-side to prevent hydration issues
   if (process.server) return
   
@@ -9,8 +11,6 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
   console.log('Auth middleware triggered for route:', to.path)
   
   try {
-    // Import auth composable dynamically to avoid SSR issues
-    const { useAuth } = await import('~/composables/useAuth')
     const { isLoggedIn, initializeAuth } = useAuth()
     
     // Initialize auth state if not already done

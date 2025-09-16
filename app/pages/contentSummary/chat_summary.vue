@@ -82,6 +82,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import ContentSummaryCard from '~/components/content-summary-card.vue'
 definePageMeta({
   title: 'Messages',
   middleware: 'auth'

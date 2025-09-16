@@ -16,28 +16,34 @@
         
         <!-- Auth Section -->
         <div class="flex items-center space-x-2">
-          <template v-if="isLoggedIn && user">
-            <img
-              v-if="user.picture"
-              :src="user.picture"
-              :alt="user.name"
-              class="w-8 h-8 rounded-full"
-            />
-            <button
-              @click="handleLogout"
-              class="text-light hover:text-gray-300 text-sm"
-            >
-              Logout
-            </button>
-          </template>
-          <template v-else>
-            <NuxtLink
-              to="/login"
-              class="text-light hover:text-gray-300 text-sm"
-            >
-              Login
-            </NuxtLink>
-          </template>
+          <ClientOnly>
+            <template v-if="isLoggedIn && user">
+              <img
+                v-if="user.picture"
+                :src="user.picture"
+                :alt="user.name"
+                class="w-8 h-8 rounded-full"
+              />
+              <button
+                @click="handleLogout"
+                class="text-light hover:text-gray-300 text-sm"
+              >
+                Logout
+              </button>
+            </template>
+            <template v-else>
+              <NuxtLink
+                to="/login"
+                class="text-light hover:text-gray-300 text-sm"
+              >
+                Login
+              </NuxtLink>
+            </template>
+            <template #fallback>
+              <!-- Auth skeleton for SSR -->
+              <div class="w-16 h-8 bg-gray-300 rounded animate-pulse"></div>
+            </template>
+          </ClientOnly>
         </div>
       </div>
     </div>

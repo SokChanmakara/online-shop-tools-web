@@ -25,6 +25,11 @@ const navigationItems = [
     name: 'Analytics',
     path: '/accounting/accounting_page',
     icon: 'heroicons:chart-bar'
+  },
+  {
+    name: 'Delivery',
+    path: '/delivery/delivery_page',
+    icon: 'heroicons:truck'
   }
 ];
 

@@ -1,7 +1,113 @@
 <script setup>
+import { ref, onMounted } from 'vue'
+import { useAuth } from '../../composables/useAuth'
+import { useRouter } from 'vue-router'
+
+// Page meta
 definePageMeta({
   layout: false,
-});
+  auth: false,
+  middleware: [] // No auth middleware for login page
+})
+
+// Composables
+const { login, loginWithAuthCode, isLoggedIn } = useAuth()
+const router = useRouter()
+
+// State
+const isLoading = ref(false)
+const error = ref(null)
+
+// Methods
+const handleFacebookLogin = async () => {
+  try {
+    isLoading.value = true
+    error.value = null
+    await login()
+    // Redirect will be handled by the login method
+  } catch (error) {
+    console.error('Login failed:', error)
+    error.value = error.message
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// Handle Facebook redirect
+const handleFacebookRedirect = async () => {
+  if (typeof window === 'undefined') return
+  
+  const urlParams = new URLSearchParams(window.location.search)
+  const code = urlParams.get('code')
+  const state = urlParams.get('state')
+  const fbError = urlParams.get('error')
+  const errorDescription = urlParams.get('error_description')
+
+  console.log('Auth code:', code ? 'RECEIVED' : 'MISSING')
+  console.log('State:', state)
+
+  if (fbError) {
+    console.error('Facebook login error:', fbError)
+    error.value = `Facebook login error: ${errorDescription || fbError}`
+    return
+  }
+
+  if (code && state === 'redirect_login') {
+    console.log('Processing Facebook authorization code on login page...')
+    
+    // Clear URL parameters
+    const newUrl = window.location.origin + window.location.pathname
+    window.history.replaceState({}, document.title, newUrl)
+    
+    try {
+      isLoading.value = true
+      
+      // Get stored redirect URI
+      let redirectUri
+      try {
+        redirectUri = sessionStorage.getItem('login_redirect_uri') || (window.location.origin + window.location.pathname)
+      } catch {
+        redirectUri = window.location.origin + window.location.pathname
+      }
+      
+      console.log('Processing auth code with backend...')
+      console.log('Using redirect URI:', redirectUri)
+      
+      // Use the loginWithAuthCode method
+      await loginWithAuthCode(code, redirectUri)
+      
+      console.log('Login successful, redirecting to dashboard...')
+      
+      // Redirect to dashboard
+      router.push('/')
+      
+    } catch (authError) {
+      console.error('Authentication failed:', authError)
+      error.value = `Authentication failed: ${authError.message}`
+    } finally {
+      isLoading.value = false
+      try { 
+        sessionStorage.removeItem('login_in_progress')
+        sessionStorage.removeItem('login_redirect_uri')
+      } catch {}
+    }
+  }
+}
+
+// Auto-redirect if already logged in
+onMounted(async () => {
+  console.log('Login page mounted')
+  
+  // Check for Facebook redirect first
+  await handleFacebookRedirect()
+  
+  // Then check if already logged in
+  if (isLoggedIn.value) {
+    console.log('User already logged in, redirecting...')
+    router.push('/')
+  }
+})
+
 </script>
 <template>
   <div
@@ -19,14 +125,7 @@ definePageMeta({
 
       <div class="mt-8 space-y-6" v-if="!isLoggedIn">
         <div class="space-y-4">
-          <!-- Facebook Login Button -->
-          <AuthFacebookLogin
-            @login-success="handleLoginSuccess"
-            @login-error="handleLoginError"
-            button-text="Continue with Facebook"
-            class="flex justify-center"
-          />
-
+       
           <!-- Email/Password Form (placeholder) -->
           <form class="space-y-4" @submit.prevent="handleEmailLogin">
             <div>
@@ -121,7 +220,13 @@ definePageMeta({
         </div>
       </div>
       <div class="flex justify-center items-center w-full">
-        <LoginButton />
+        <button
+          @click="handleFacebookLogin"
+          class="flex items-center justify-center w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+        >
+          <Icon name="mdi:facebook" class="w-5 h-5 mr-2" />
+          Continue with Facebook
+        </button>
       </div>
     </div>
   </div>

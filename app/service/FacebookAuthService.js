@@ -12,9 +12,9 @@ class FacebookAuthService {
    */
   async loginWithAuthCode(code, redirectUri) {
     try {
-      console.log('🔄 FacebookAuthService.loginWithAuthCode called');
-      console.log('🔑 Auth code length:', code ? code.length : 'MISSING');
-      console.log('📍 Redirect URI:', redirectUri);
+      console.log('FacebookAuthService.loginWithAuthCode called');
+      console.log('Auth code length:', code ? code.length : 'MISSING');
+      console.log(' Redirect URI:', redirectUri);
       
       if (!code || !redirectUri) {
         throw new Error('Authorization code and redirect URI are required');
@@ -33,8 +33,8 @@ class FacebookAuthService {
       });
 
       const data = await response.json();
-      console.log('📥 Backend response status:', response.status);
-      console.log('📥 Backend response data:', data);
+      console.log('Backend response status:', response.status);
+      console.log('Backend response data:', data);
       
       if (!response.ok) {
         throw new Error(data.message || 'Authentication failed');
@@ -45,14 +45,14 @@ class FacebookAuthService {
       
       if (facebookToken) {
         this.storeToken(facebookToken);
-        console.log('✅ Facebook token stored securely');
+        console.log(' Facebook token stored securely');
       } else {
         throw new Error('No Facebook token received from backend');
       }
 
       return data;
     } catch (error) {
-      console.error('❌ Authentication failed:', error.message);
+      console.error(' Authentication failed:', error.message);
       throw error;
     }
   }
@@ -138,9 +138,6 @@ class FacebookAuthService {
     }
   }
 
-  /**
-   * Get user profile using stored Facebook token
-   */
   async getMe() {
     const token = this.getToken();
     if (!token) {
@@ -206,7 +203,6 @@ class FacebookAuthService {
       return { message: 'Logged out successfully' };
     } catch (error) {
       console.error('Logout failed:', error);
-      // Still remove tokens even if there's an error
       this.removeToken();
       throw error;
     }
