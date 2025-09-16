@@ -29,25 +29,8 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     public: {
-      backendUrl: process.env.BACKEND_URL || "http://localhost:3000",
-      facebookAppId: process.env.FACEBOOK_APP_ID || "",
-    },
-  },
-  // Fix SSR issues
-  ssr: true,
-  experimental: {
-    payloadExtraction: false,
-  },
-  // Fix router issues
-  router: {
-    options: {
-      strict: false,
-    },
-  },
-  // Improve hydration
-  nitro: {
-    routeRules: {
-      "/dashboard/**": { prerender: false },
-    },
-  },
-});
+      backendUrl: process.env.BACKEND_URL || 'http://localhost:3000',
+      facebookAppId: process.env.FACEBOOK_APP_ID || '',
+    }
+  }
+})

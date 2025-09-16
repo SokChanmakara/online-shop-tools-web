@@ -1,76 +1,153 @@
 <template>
   <div class="buyer-card" :class="cardBorderClass">
-    <div class="card-header">
-      <div class="buyer-info">
-        <div class="avatar">
-          <Icon icon="mdi:account" width="20" height="20" />
-        </div>
-        <div>
-          <h3 class="buyer-name">{{ buyer.buyerName }}</h3>
-          <p class="timestamp">{{ formatTimestamp(buyer.timestamp) }}</p>
-        </div>
-      </div>
-      <div class="status-indicators">
-        <div class="status-indicator" :class="statusClass">
-          <Icon :icon="statusIcon" width="16" height="16" />
-        </div>
-        <div v-if="buyer.buyerIntent" class="intent-indicator" :class="intentClass">
-          <Icon :icon="intentIcon" width="14" height="14" />
-          <span class="intent-text">{{ buyer.buyerIntent }}</span>
+    <div class="flex justify-between items-center">
+      <div class=" flex flex-row items-center gap-2 justify-start">
+      <img :src="image" alt="Buyer Avatar" class=" w-9 h-9 bg-slate-200 rounded-full object-cover" />
+    <div class=" flex flex-col items-start justify-center">
+      <p>{{ buyer.buyerName }}</p>
+      <small class="text-slate-400">{{ buyer.createAt || '12-Aug-2025, 05:30 PM' }}</small>
+    </div>
+    </div>
+      <div class="flex flex-row items-center justify-end">
+        <!-- <label class="p-0 m-0 mr-2">Status</label> -->
+        <div class="relative">
+          <div 
+            class="border rounded px-2 py-1 text-sm focus:outline-none focus:ring w-[140px] pr-8 cursor-pointer bg-white"
+            @click="toggleDropdown"
+          >
+            <span v-if="!selectedStatus" class="text-gray-400">Select status</span>
+            <span v-else class="text-gray-900">{{ selectedStatus }}</span>
+          </div>
+          <Icon 
+            icon="material-symbols:keyboard-arrow-down-rounded" 
+            class="absolute right-2 top-2 text-gray-500 cursor-pointer transition-transform"
+            :class="{ 'rotate-180': isDropdownOpen }"
+            @click="toggleDropdown"
+          />
+          
+          <!-- Dropdown Options -->
+          <div 
+            v-if="isDropdownOpen"
+            class="absolute top-full left-0 w-full bg-white border rounded shadow-lg z-10 mt-1"
+          >
+            <div 
+              v-for="option in statusOptions" 
+              :key="option.value"
+              class="px-3 py-2 hover:bg-gray-100 cursor-pointer text-sm"
+              :class="{ 'bg-blue-50 text-blue-600': selectedStatus === option.label }"
+              @click="selectStatus(option.value, option.label)"
+            >
+              {{ option.label }}
+            </div>
+          </div>
         </div>
       </div>
     </div>
-
-    <div class="buyer-details">
       <!-- AI Analyzed Information -->
-      <div class="analysis-section">
-        <div class="detail-item">
-          <Icon icon="mdi:package-variant" width="16" height="16" class="detail-icon" />
-          <span class="detail-label">Product:</span>
-          <span class="detail-value" :class="{ 'missing': !buyer.analyzedProduct }">
-            {{ buyer.analyzedProduct || 'Not detected' }}
+    <div class="space-y-4 my-4 bg-white rounded-lg p-4 border border-gray-200">
+      <!-- <h4 class="text-sm font-medium text-gray-800 mb-2 flex items-center gap-1.5">
+      <Icon icon="mdi:information-outline" width="16" height="16" />
+      Customer Information
+      </h4> -->
+      
+      <div class="grid gap-3">
+      <!-- Product Info -->
+      <div class="flex items-start gap-2.5">
+        <div class="flex-shrink-0 w-5 h-5 mt-0.5 text-gray-800">
+        <Icon icon="mdi:package-variant" width="20" height="20" />
+        </div>
+        <div class="flex-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-medium text-gray-500 uppercase">Product:</span>
+          <span 
+          class="text-sm font-medium relative group cursor-help"
+          :class="buyer.analyzedProduct ? 'text-gray-800' : 'text-gray-500 italic'"
+          >
+          <span class="truncate inline-block max-w-[150px]">{{ buyer.analyzedProduct || 'Not detected' }}</span>
+          <!-- Tooltip -->
+          <span class="invisible group-hover:visible absolute left-0 top-full mt-1 bg-black text-white text-xs rounded px-2 py-1 z-30 shadow-lg w-max max-w-xs">
+            {{ buyer.analyzedProduct || 'Not detecgggggted' }}
           </span>
-          <span v-if="buyer.analyzedProductConfidence" class="confidence-badge">
-            {{ Math.round(buyer.analyzedProductConfidence * 100) }}%
+          </span>
+          <span 
+          v-if="buyer.analyzedProductConfidence" 
+          class="px-1.5 py-0.5 text-xs font-medium bg-gray-200 text-gray-800 rounded-full"
+          >
+          {{ Math.round(buyer.analyzedProductConfidence * 100) }}%
           </span>
         </div>
-
-        <div class="detail-item">
-          <Icon icon="mdi:account" width="16" height="16" class="detail-icon" />
-          <span class="detail-label">Name:</span>
-          <span class="detail-value" :class="{ 'missing': !buyer.analyzedName }">
-            {{ buyer.analyzedName || 'Not detected' }}
-          </span>
-          <span v-if="buyer.analyzedNameConfidence" class="confidence-badge">
-            {{ Math.round(buyer.analyzedNameConfidence * 100) }}%
-          </span>
-        </div>
-
-        <div class="detail-item">
-          <Icon icon="mdi:map-marker" width="16" height="16" class="detail-icon" />
-          <span class="detail-label">Location:</span>
-          <span class="detail-value" :class="{ 'missing': !buyer.analyzedLocation }">
-            {{ buyer.analyzedLocation || 'Not detected' }}
-          </span>
-          <span v-if="buyer.analyzedLocationConfidence" class="confidence-badge">
-            {{ Math.round(buyer.analyzedLocationConfidence * 100) }}%
-          </span>
-        </div>
-
-        <div class="detail-item">
-          <Icon icon="mdi:phone" width="16" height="16" class="detail-icon" />
-          <span class="detail-label">Phone:</span>
-          <span class="detail-value" :class="{ 'missing': !buyer.phoneNumber }">
-            {{ buyer.phoneNumber || 'Not provided' }}
-          </span>
         </div>
       </div>
-    </div>
 
+      <!-- Location Info -->
+      <div class="flex items-start gap-2.5">
+        <div class="flex-shrink-0 w-5 h-5 mt-0.5 text-gray-800">
+        <Icon icon="mdi:map-marker" width="20" height="20" />
+        </div>
+        <div class="flex-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-medium text-gray-500 uppercase">Location:</span>
+          <span 
+          class="text-sm font-medium"
+          :class="buyer.analyzedLocation ? 'text-gray-800' : 'text-gray-500 italic'"
+          >
+          {{ buyer.analyzedLocation || 'Not provided' }}
+          </span>
+          <span 
+          v-if="buyer.analyzedLocationConfidence" 
+          class="px-1.5 py-0.5 text-xs font-medium bg-gray-200 text-gray-800 rounded-full"
+          >
+          {{ Math.round(buyer.analyzedLocationConfidence * 100) }}%
+          </span>
+        </div>
+        </div>
+      </div>
+
+      <!-- Phone Info -->
+      <div class="flex items-start gap-2.5">
+        <div class="flex-shrink-0 w-5 h-5 mt-0.5 text-gray-800">
+        <Icon icon="mdi:phone" width="20" height="20" />
+        </div>
+        <div class="flex-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-medium text-gray-500 uppercase">Phone:</span>
+          <span 
+          class="text-sm font-medium"
+          :class="buyer.phoneNumber ? 'text-gray-800' : 'text-gray-500 italic'"
+          >
+          {{ buyer.phoneNumber || 'Not provided' }}
+          </span>
+        </div>
+        </div>
+      </div>
+      </div>
+    </div>
     <!-- Messages Section -->
     <div class="messages-container">
-      <!-- Original Message -->
-      <div class="message-section original-message" v-if="buyer.message">
+      <!-- Multiple Original Messages -->
+      <div v-if="buyer.messages && buyer.messages.length > 0" class="message-section original-message">
+        <div class="flex justify-between items-center mb-2">
+          <h4 class="message-title mb-0">
+            <Icon icon="mdi:message-text" width="14" height="14" />
+            Original Messages ({{ buyer.messages.length }})
+          </h4>
+          <button 
+            @click="openModal"
+            class="text-xs text-blue-600 hover:text-blue-800 underline"
+          >
+            View All
+          </button>
+        </div>
+        <div class="messages-scroll-container">
+          <div v-for="(message, index) in buyer.messages" :key="index" class="message-item">
+            <p class="message-text break-words whitespace-pre-wrap">{{ message }}</p>
+            <hr v-if="index < buyer.messages.length - 1" class="my-2 border-gray-200">
+          </div>
+        </div>
+      </div>
+      
+      <!-- Single Original Message (fallback) -->
+      <div v-else-if="buyer.message" class="message-section original-message">
         <h4 class="message-title">
           <Icon icon="mdi:message-text" width="14" height="14" />
           Original Message
@@ -95,6 +172,49 @@
       </div>
     </div>
 
+    <!-- All Messages Modal -->
+    <Teleport to="body">
+      <div 
+        v-if="showAllMessages"
+        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[99999]"
+        @click.self="closeModal"
+        style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; margin: 0;"
+      >
+        <div 
+          class="bg-white rounded-lg shadow-2xl w-full max-w-2xl h-[80vh] flex flex-col mx-4 my-4"
+          @click.stop
+        >
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center p-4 border-b flex-shrink-0">
+          <h3 class="text-lg font-semibold">All Messages from {{ buyer.buyerName }}</h3>
+          <button 
+            @click="closeModal"
+            class="text-gray-500 hover:text-gray-800 text-xl p-1 rounded hover:bg-gray-100"
+          >
+            ✕
+          </button>
+        </div>
+        
+        <!-- Modal Body - Scrollable -->
+        <div class="flex-1 overflow-y-scroll p-4">
+          <div v-for="(message, index) in buyer.messages" :key="index" class="message-item-modal">
+            <div class="bg-gray-50 rounded-lg p-3 mb-3 break-words">
+              <p class="text-sm text-gray-900 leading-relaxed whitespace-pre-wrap">{{ message }}</p>
+              
+            </div>
+          </div>
+        </div>
+        
+        <!-- Modal Footer -->
+        <div class="p-4 border-t bg-gray-50 flex-shrink-0">
+          <div class="text-sm text-gray-600">
+            Total: {{ buyer.messages.length }} messages
+          </div>
+        </div>
+      </div>
+    </div>
+  </Teleport>
+
     <div class="card-actions">
       <button 
         v-if="!buyer.isComplete" 
@@ -117,14 +237,17 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
 import { Icon } from "@iconify/vue";
-
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import image from './assets/images/image.png';
 const props = defineProps({
   buyer: { type: Object, required: true }
 });
 
 defineEmits(['contact']);
+
+// Modal state for showing all messages
+const showAllMessages = ref(false);
 
 // Use the buyers composable for formatting and utilities
 const { formatTimestamp, getIntentColor, getIntentIcon } = useBuyers()
@@ -169,6 +292,56 @@ const username = computed(() => {
   }
   return props.buyer.buyerName?.toLowerCase() || 'unknown_user'
 })
+
+// Status select logic
+const selectedStatus = ref('')
+const isDropdownOpen = ref(false)
+const statusOptions = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'in_progress', label: 'In Progress' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'cancelled', label: 'Cancelled' }
+]
+
+function toggleDropdown() {
+  isDropdownOpen.value = !isDropdownOpen.value
+}
+
+function selectStatus(value, label) {
+  selectedStatus.value = label
+  isDropdownOpen.value = false
+}
+
+// Modal functions
+function closeModal() {
+  showAllMessages.value = false
+  // Re-enable body scroll
+  document.body.style.overflow = ''
+}
+
+function openModal() {
+  showAllMessages.value = true
+  // Prevent body scroll
+  document.body.style.overflow = 'hidden'
+}
+
+// Handle escape key
+function handleEscapeKey(event) {
+  if (event.key === 'Escape' && showAllMessages.value) {
+    closeModal()
+  }
+}
+
+// Add/remove event listeners
+onMounted(() => {
+  document.addEventListener('keydown', handleEscapeKey)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleEscapeKey)
+  // Clean up body scroll state
+  document.body.style.overflow = ''
+})
 </script>
 
 <style scoped>
@@ -192,9 +365,10 @@ const username = computed(() => {
   border-color: #10b981; /* Green border for complete info */
 }
 
-.border-incomplete {
-  border-color: #ef4444; /* Red border for incomplete info */
-}
+/* .border-incomplete {
+  border-color: #ef4444; 
+} */
+  /* Red border for incomplete info */
 
 .card-header {
   display: flex;
@@ -311,12 +485,10 @@ const username = computed(() => {
 .detail-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 4px 0;
+  gap: 10px;
 }
 
-.detail-icon {
+.detail-icons{
   color: #6b7280;
   flex-shrink: 0;
 }
@@ -330,7 +502,7 @@ const username = computed(() => {
 
 .detail-value {
   color: #1f2937;
-  font-size: 13px;
+  font-size: 14px;
   flex: 1;
 }
 
@@ -349,9 +521,9 @@ const username = computed(() => {
   margin-left: 8px;
 }
 
-.messages-container {
+/* .messages-container {
   margin-bottom: 16px;
-}
+} */
 
 .message-section {
   background-color: #f8fafc;
@@ -387,6 +559,44 @@ const username = computed(() => {
   color: #374151;
   line-height: 1.5;
   margin: 0 0 8px 0;
+}
+
+.message-item {
+  margin-bottom: 8px;
+}
+
+.message-item:last-child {
+  margin-bottom: 0;
+}
+
+.messages-scroll-container {
+  max-height: 150px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #c1c1c1 #f1f1f1;
+  padding-right: 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.messages-scroll-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.messages-scroll-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.messages-scroll-container::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.messages-scroll-container::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
 }
 
 .intent-analysis {
@@ -459,4 +669,89 @@ const username = computed(() => {
   background-color: #e5e7eb;
   color: #9ca3af;
 }
+
+.message-item-modal {
+  margin-bottom: 12px;
+}
+
+.message-item-modal:last-child {
+  margin-bottom: 0;
+}
+
+/* Modal overlay styling */
+.fixed.inset-0 {
+  backdrop-filter: blur(4px);
+  pointer-events: auto;
+  user-select: none;
+  z-index: 99999 !important;
+}
+
+/* Modal content styling */
+.fixed.inset-0 > div {
+  pointer-events: auto;
+  user-select: text;
+  position: relative;
+  z-index: 100000;
+}
+
+/* Modal body scrolling */
+.flex-1.overflow-y-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #c1c1c1 #f1f1f1;
+  overflow-y: scroll !important;
+  overflow-x: hidden;
+}
+
+.flex-1.overflow-y-scroll::-webkit-scrollbar {
+  width: 12px;
+}
+
+.flex-1.overflow-y-scroll::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 6px;
+}
+
+.flex-1.overflow-y-scroll::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 6px;
+}
+
+.flex-1.overflow-y-scroll::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+.flex-1.overflow-y-auto {
+  scrollbar-width: thin;
+  scrollbar-color: #c1c1c1 #f1f1f1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.flex-1.overflow-y-auto::-webkit-scrollbar {
+  width: 10px;
+}
+
+.flex-1.overflow-y-auto::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 5px;
+}
+
+.flex-1.overflow-y-auto::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 5px;
+}
+
+.flex-1.overflow-y-auto::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* Message item modal styling */
+.message-item-modal {
+  margin-bottom: 12px;
+}
+
+.message-item-modal:last-child {
+  margin-bottom: 0;
+}
 </style>
+style

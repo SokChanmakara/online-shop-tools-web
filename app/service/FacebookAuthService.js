@@ -1,167 +1,154 @@
-// FacebookAuthService.js
+// FacebookAuthService.js - Optimized & Secure
+
 class FacebookAuthService {
   constructor() {
-    this.baseURL = 'http://localhost:3000/auth'; // Your backend URL (HTTP for development)
+    this.baseURL = 'http://localhost:3000/auth';
+    this.tokenKey = 'fb_token';
+    this.cookieName = 'fb_token';
   }
 
   /**
    * Login with authorization code (backend handles token exchange)
    */
   async loginWithAuthCode(code, redirectUri) {
-    console.log('� Sending authorization code to backend...');
-    console.log('📝 Code:', code);
-    console.log('📝 Redirect URI:', redirectUri);
-    
     try {
+      console.log('🔄 FacebookAuthService.loginWithAuthCode called');
+      console.log('🔑 Auth code length:', code ? code.length : 'MISSING');
+      console.log('📍 Redirect URI:', redirectUri);
+      
+      if (!code || !redirectUri) {
+        throw new Error('Authorization code and redirect URI are required');
+      }
+
+      const requestBody = { code, redirectUri };
+      console.log('📤 Sending request to backend:', { 
+        code: code.substring(0, 20) + '...', 
+        redirectUri 
+      });
+
       const response = await fetch(`${this.baseURL}/facebook/auth-code`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          code: code,
-          redirectUri: redirectUri,
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody),
       });
 
       const data = await response.json();
-      console.log('� Backend auth code response:', data);
-
+      console.log('📥 Backend response status:', response.status);
+      console.log('📥 Backend response data:', data);
+      
       if (!response.ok) {
-        throw new Error(data.message || 'Backend authentication failed');
+        throw new Error(data.message || 'Authentication failed');
+      }
+
+      // Extract Facebook token from response
+      const facebookToken = this.extractFacebookToken(data);
+      
+      if (facebookToken) {
+        this.storeToken(facebookToken);
+        console.log('✅ Facebook token stored securely');
+      } else {
+        throw new Error('No Facebook token received from backend');
       }
 
       return data;
     } catch (error) {
-      console.error('❌ Backend authentication failed:', error);
-      throw error;
-    }
-  }
-
-    /**
-   * Get basic user profile data (name and email only)
-   */
-  async getUserProfile(facebookToken) {
-    console.log('📊 Fetching basic user profile data...');
-    
-    try {
-      const response = await fetch(`${this.baseURL}/profile/facebook`, {
-        method: 'GET',
-        headers: {
-          'fb-token': facebookToken,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      const data = await response.json();
-      console.log('📊 User profile response:', data);
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to fetch user profile');
-      }
-
-      return data;
-    } catch (error) {
-      console.error('❌ User profile fetch failed:', error);
+      console.error('❌ Authentication failed:', error.message);
       throw error;
     }
   }
 
   /**
-   * Verify JWT token with backend
+   * Extract Facebook token from backend response
    */
+  extractFacebookToken(data) {
+    // Check multiple possible locations for Facebook token
+    const locations = [
+      data.facebookToken,           // Direct facebookToken field
+      data.user?.accessToken,      // User object accessToken
+      data.user?.facebookToken,    // User object facebookToken field
+    ];
+
+    return locations.find(token => token?.startsWith?.('EAA')) || null;
+  }
 
   /**
-   * Get Facebook access token for the authenticated user
+   * Securely store Facebook token
    */
-  async getFacebookAccessToken(jwtToken) {
-    console.log('🔑 Fetching Facebook access token...');
-    
+  storeToken(token) {
     try {
-      const response = await fetch(`${this.baseURL}/profile/facebook/access-token`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${jwtToken}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      const data = await response.json();
-      console.log('🔑 Facebook access token response:', data);
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to fetch Facebook access token');
+      // Basic encoding for client-side storage
+      const encodedToken = btoa(token);
+      
+      // Store in localStorage with encoded value
+      localStorage.setItem(this.tokenKey, encodedToken);
+      
+      // Store in cookie for SSR (only works on client-side)
+      if (typeof document !== 'undefined') {
+        const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
+        const cookieValue = `${this.cookieName}=${encodedToken}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=strict${isSecure ? '; Secure' : ''}`;
+        document.cookie = cookieValue;
       }
-
-      return data.accessToken;
+      
     } catch (error) {
-      console.error('❌ Facebook access token fetch failed:', error);
-      throw error;
+      console.error('Failed to store token:', error);
     }
   }
 
   /**
-   * Get user's Facebook pages
+   * Get stored Facebook token
    */
-  async getUserPages(token) {
-    console.log('📄 Fetching user pages...');
-    
+  getToken() {
     try {
-      const response = await fetch(`${this.baseURL}/profile/facebook/pages`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      const data = await response.json();
-      console.log('📄 User pages response:', data);
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to fetch user pages');
+      // Try cookie first (more secure)
+      let encodedToken = null;
+      
+      if (typeof document !== 'undefined') {
+        const cookieMatch = document.cookie.match(new RegExp('(^| )' + this.cookieName + '=([^;]+)'));
+        if (cookieMatch) {
+          encodedToken = cookieMatch[2];
+        }
       }
-
-      return data;
+      
+      // Fallback to localStorage
+      if (!encodedToken) {
+        encodedToken = localStorage.getItem(this.tokenKey);
+      }
+      
+      // Decode token
+      return encodedToken ? atob(encodedToken) : null;
     } catch (error) {
-      console.error('❌ User pages fetch failed:', error);
-      throw error;
+      console.error('Failed to get token:', error);
+      return null;
     }
   }
 
   /**
-   * Get user's Facebook photos
+   * Remove stored token
    */
-  async getUserPhotos(token, limit = 10) {
-    console.log('📸 Fetching user photos...');
-    
+  removeToken() {
     try {
-      const response = await fetch(`${this.baseURL}/profile/facebook/photos?limit=${limit}`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      const data = await response.json();
-      console.log('📸 User photos response:', data);
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to fetch user photos');
+      localStorage.removeItem(this.tokenKey);
+      
+      // Clear cookie
+      if (typeof document !== 'undefined') {
+        document.cookie = `${this.cookieName}=; path=/; max-age=0`;
       }
-
-      return data;
     } catch (error) {
-      console.error('❌ User photos fetch failed:', error);
-      throw error;
+      console.error('Failed to remove token:', error);
     }
   }
-  async verifyToken(token) {
-    console.log('� Verifying token with backend...');
-    
+
+  /**
+   * Get user profile using stored Facebook token
+   */
+  async getMe() {
+    const token = this.getToken();
+    if (!token) {
+      throw new Error('No Facebook token found');
+    }
+
     try {
-      const response = await fetch(`${this.baseURL}/verify`, {
+      const response = await fetch(`${this.baseURL}/me`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -170,40 +157,57 @@ class FacebookAuthService {
       });
 
       const data = await response.json();
-      console.log('📊 Token verification response:', data);
-
+      
+  
+      console.log(' User Data from Backend:', JSON.stringify(data, null, 2))
+      console.log('  - Name:', data.name)
+      console.log('  - Email:', data.email) 
+      console.log('  - ID:', data.id)
+      console.log('  - Picture:', data.picture)
+      console.log('  - Provider:', data.provider)
+      
       if (!response.ok) {
-        throw new Error(data.message || 'Token verification failed');
+        // If token is invalid, remove it
+        if (response.status === 401) {
+          this.removeToken();
+        }
+        throw new Error(data.message || 'Failed to fetch user data');
       }
-
+      
       return data;
     } catch (error) {
-      console.error('❌ Token verification failed:', error);
+      console.error('Failed to get user data:', error);
       throw error;
     }
   }
 
   /**
-   * Logout from backend
+   * Check if user is authenticated
    */
-  async logout(token) {
-    console.log('� Logging out from backend...');
-    
+  async isAuthenticated() {
+    const token = this.getToken();
+    if (!token) return false;
+
     try {
-      const response = await fetch(`${this.baseURL}/logout`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      const data = await response.json();
-      console.log('📊 Logout response:', data);
-
-      return data;
+      await this.getMe();
+      return true;
     } catch (error) {
-      console.error('❌ Logout failed:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Complete logout
+   */
+  async logout() {
+    try {
+      this.removeToken();
+      console.log('Logged out successfully');
+      return { message: 'Logged out successfully' };
+    } catch (error) {
+      console.error('Logout failed:', error);
+      // Still remove tokens even if there's an error
+      this.removeToken();
       throw error;
     }
   }

@@ -130,6 +130,10 @@
 </template>
 
 <script setup>
+definePageMeta({
+  title: 'Dashboard',
+  middleware: 'auth'
+})
 const summarys = [
   {
     icon: "majesticons:message-line",

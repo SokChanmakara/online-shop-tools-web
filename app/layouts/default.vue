@@ -13,6 +13,32 @@
           />
           <div class="text-light font-medium">SUPER TOOL</div>
         </div>
+        
+        <!-- Auth Section -->
+        <div class="flex items-center space-x-2">
+          <template v-if="isLoggedIn && user">
+            <img
+              v-if="user.picture"
+              :src="user.picture"
+              :alt="user.name"
+              class="w-8 h-8 rounded-full"
+            />
+            <button
+              @click="handleLogout"
+              class="text-light hover:text-gray-300 text-sm"
+            >
+              Logout
+            </button>
+          </template>
+          <template v-else>
+            <NuxtLink
+              to="/login"
+              class="text-light hover:text-gray-300 text-sm"
+            >
+              Login
+            </NuxtLink>
+          </template>
+        </div>
       </div>
     </div>
 
@@ -33,3 +59,14 @@
     </main>
   </div>
 </template>
+
+<script setup>
+// @ts-nocheck
+import { useAuth } from '../composables/useAuth'
+const { user, isLoggedIn, logout } = useAuth()
+
+const handleLogout = () => {
+  logout()
+  navigateTo('/login')
+}
+</script>
