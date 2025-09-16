@@ -45,6 +45,16 @@ class FacebookAuthService {
     console.log('📊 Fetching basic user profile data...');
     
     try {
+      // Validate token format first
+      if (!facebookToken) {
+        throw new Error('Facebook token is required');
+      }
+
+      // Check if token looks like a valid Facebook token
+      if (!facebookToken.startsWith('EAA') && !facebookToken.startsWith('EAB')) {
+        throw new Error('Invalid Facebook token format');
+      }
+
       const response = await fetch(`${this.baseURL}/profile/facebook`, {
         method: 'GET',
         headers: {
@@ -57,12 +67,31 @@ class FacebookAuthService {
       console.log('📊 User profile response:', data);
 
       if (!response.ok) {
+        // Handle specific error cases
+        if (response.status === 401) {
+          throw new Error('Authentication failed. Please login again.');
+        } else if (response.status === 404) {
+          throw new Error('User profile not found. Please complete registration.');
+        } else if (response.status >= 500) {
+          throw new Error('Server error. Please try again later.');
+        }
         throw new Error(data.message || 'Failed to fetch user profile');
+      }
+
+      // Validate response data
+      if (!data || !data.name) {
+        throw new Error('Invalid profile data received');
       }
 
       return data;
     } catch (error) {
       console.error('❌ User profile fetch failed:', error);
+      
+      // Re-throw with more user-friendly messages
+      if (error.name === 'TypeError' && error.message.includes('fetch')) {
+        throw new Error('Network error. Please check your connection.');
+      }
+      
       throw error;
     }
   }

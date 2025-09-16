@@ -38,16 +38,26 @@ export default defineNuxtConfig({
   experimental: {
     payloadExtraction: false,
   },
+  // Improve hydration stability
+  nitro: {
+    experimental: {
+      wasm: true
+    },
+    routeRules: {
+      "/dashboard/**": { prerender: false },
+      "/profile/**": { ssr: false }, // Client-side only for profile pages
+    },
+  },
   // Fix router issues
   router: {
     options: {
       strict: false,
     },
   },
-  // Improve hydration
-  nitro: {
-    routeRules: {
-      "/dashboard/**": { prerender: false },
-    },
+  // Add app configuration for hydration
+  app: {
+    head: {
+      viewport: 'width=device-width, initial-scale=1',
+    }
   },
 });
