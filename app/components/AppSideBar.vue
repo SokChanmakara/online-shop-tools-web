@@ -81,7 +81,7 @@
           class="absolute bottom-full left-0 w-full mb-2 bg-white rounded-lg shadow-lg border"
         >
           <NuxtLink 
-            to="/setting"
+            to="/profile/profile_page"
             @click="showMobileMenu = false; showLogoutMenu = false"
             class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-t-lg"
           >
@@ -120,7 +120,7 @@ const navigationItems = [
     icon: 'majesticons:analytics'
   },
   {
-    name: 'CREATE POST',
+    name: 'Create Post',
     path: '/media/create_post',
     icon: 'heroicons:document-text'
   },

@@ -16,6 +16,7 @@
       <h2 class="text-2xl font-bold mb-4 text-start">Create a New Post</h2>
       <div class="flex flex-col">
         <button
+          @click="$emit('addImage')"
           class="px-2 flex items-center gap-8 py-2 rounded-md hover:bg-slate-200"
           type="button"
         >
@@ -23,6 +24,7 @@
           <label for=""> Photos</label>
         </button>
         <button
+          @click="$emit('addVideo')"
           class="px-2 flex items-center gap-8 py-2 rounded-md hover:bg-slate-200"
           type="button"
         >
@@ -35,7 +37,6 @@
 </template>
 
 <script setup>
+
 </script>
 
-<style scoped>
-</style>

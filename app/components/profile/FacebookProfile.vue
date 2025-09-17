@@ -106,7 +106,7 @@
           <Icon name="mdi:database" class="w-5 h-5 mr-2 text-gray-500" />
           Account Information
         </h2>
-
+        
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
           <div class="flex ">
             <span class="text-gray-600">Facebook ID:</span>
@@ -202,13 +202,13 @@ const loadProfile = async () => {
 
   try {
     // Get the Facebook token from localStorage
-    const facebookToken = localStorage.getItem("facebook_token");
+    const facebookToken = FacebookAuthService.getToken()
     if (!facebookToken) {
       throw new Error("No Facebook token found. Please login again.");
     }
 
     console.log("🔄 Loading basic Facebook profile...");
-    const profileData = await FacebookAuthService.getUserProfile(facebookToken);
+    const profileData = await FacebookAuthService.getMe();
     profile.value = profileData;
     console.log("✅ Profile loaded successfully:", {
       name: profileData.name,
@@ -220,7 +220,7 @@ const loadProfile = async () => {
     
     // If it's an authentication error, clear the token
     if (err.message.includes('Authentication failed') || err.message.includes('login again')) {
-      localStorage.removeItem('facebook_token');
+      FacebookAuthService.removeToken();
       // Optionally redirect to login
       setTimeout(() => {
         navigateTo('/login');

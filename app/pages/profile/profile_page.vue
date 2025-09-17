@@ -154,6 +154,10 @@
 
 <script setup>
 import { ref } from "vue";
+definePageMeta({
+  title: "Profile",
+  middleware: "auth",
+});
 
 // Reactive state
 const showDebugInfo = ref(false);
@@ -169,7 +173,3 @@ useHead({
   ],
 });
 </script>
-
-<style scoped>
-/* Add any custom styles here */
-</style>

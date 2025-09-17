@@ -2,10 +2,9 @@
   <div class="w-full px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20">
     <!-- Stats Section -->
     <h1 class="text-xl sm:text-2xl font-bold text-dark mb-4 sm:mb-6">
-      Dashboard  {{ user?.name }} 
-
+      Dashboard
     </h1>
-    <img :src="user?.picture?.data?.url" alt="" class="w-24 h-24 rounded-full" />
+
     <div
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-12"
     >
@@ -94,8 +93,8 @@
 <script setup>
 // @ts-nocheck
 // Auth composable
-import { useAuth } from '../composables/useAuth'
-const { user, isLoggedIn } = useAuth()
+import { useAuth } from "../composables/useAuth";
+const { user, isLoggedIn } = useAuth();
 
 const summarys = [
   {
