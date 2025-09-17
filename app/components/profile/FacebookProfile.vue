@@ -1,32 +1,33 @@
 <template>
-  <div class="w-full max-w-7xl mx-auto ">
-    <div v-if="loading" class="flex justify-center items-center h-32">
-      <div
-        class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"
-      ></div>
-      <span class="ml-3 text-gray-600">Loading profile...</span>
-    </div>
+  <ClientOnly>
+    <div class="w-full max-w-7xl mx-auto ">
+      <div v-if="loading" class="flex justify-center items-center h-32">
+        <div
+          class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"
+        ></div>
+        <span class="ml-3 text-gray-600">Loading profile...</span>
+      </div>
 
-    <div
-      v-else-if="error"
-      class="bg-red-50 border border-red-200 rounded-lg p-4"
-    >
-      <div class="flex">
-        <Icon name="mdi:alert-circle" class="w-5 h-5 text-red-400 mt-0.5" />
-        <div class="ml-3">
-          <h3 class="text-sm font-medium text-red-800">Error</h3>
-          <p class="text-sm text-red-700 mt-1">{{ error }}</p>
-          <button
-            @click="loadProfile"
-            class="mt-2 text-sm bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700"
-          >
-            Retry
-          </button>
+      <div
+        v-else-if="error"
+        class="bg-red-50 border border-red-200 rounded-lg p-4"
+      >
+        <div class="flex">
+          <Icon name="mdi:alert-circle" class="w-5 h-5 text-red-400 mt-0.5" />
+          <div class="ml-3">
+            <h3 class="text-sm font-medium text-red-800">Error</h3>
+            <p class="text-sm text-red-700 mt-1">{{ error }}</p>
+            <button
+              @click="loadProfile"
+              class="mt-2 text-sm bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700"
+            >
+              Retry
+            </button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div v-else-if="profile" class="space-y-6">
+      <div v-else-if="profile" class="space-y-6">
       <!-- Profile Card -->
       <div
         class="w-full bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
@@ -162,6 +163,20 @@
       </button>
     </div>
   </div>
+  
+  <template #fallback>
+    <!-- Loading placeholder for SSR -->
+    <div class="w-full max-w-7xl mx-auto">
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="animate-pulse">
+          <div class="h-6 bg-gray-300 rounded w-1/4 mb-4"></div>
+          <div class="h-4 bg-gray-300 rounded w-1/2 mb-2"></div>
+          <div class="h-4 bg-gray-300 rounded w-1/3"></div>
+        </div>
+      </div>
+    </div>
+  </template>
+</ClientOnly>
 </template>
 
 <script setup>
@@ -202,6 +217,15 @@ const loadProfile = async () => {
   } catch (err) {
     console.error("❌ Failed to load profile:", err);
     error.value = err.message || "Failed to load profile data";
+    
+    // If it's an authentication error, clear the token
+    if (err.message.includes('Authentication failed') || err.message.includes('login again')) {
+      localStorage.removeItem('facebook_token');
+      // Optionally redirect to login
+      setTimeout(() => {
+        navigateTo('/login');
+      }, 3000);
+    }
   } finally {
     loading.value = false;
   }

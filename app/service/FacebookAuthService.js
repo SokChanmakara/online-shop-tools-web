@@ -50,6 +50,11 @@ class FacebookAuthService {
         throw new Error('No Facebook token received from backend');
       }
 
+      // Validate response data
+      if (!data || !data.name) {
+        throw new Error('Invalid profile data received');
+      }
+
       return data;
     } catch (error) {
       console.error(' Authentication failed:', error.message);

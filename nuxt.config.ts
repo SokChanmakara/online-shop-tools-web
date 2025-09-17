@@ -29,10 +29,37 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     public: {
-      backendUrl: process.env.BACKEND_URL || 'http://localhost:3000',
-      facebookAppId: process.env.FACEBOOK_APP_ID || '',
+      backendUrl: process.env.BACKEND_URL || "http://localhost:3000",
+      facebookAppId: process.env.FACEBOOK_APP_ID || "",
       facebookRedirectUri: process.env.FACEBOOK_REDIRECT_URI || '',
       facebookGraphVersion: process.env.FACEBOOK_GRAPH_VERSION || 'v23.0',
+    },
+  },
+  // Fix SSR issues
+  ssr: true,
+  experimental: {
+    payloadExtraction: false,
+  },
+  // Improve hydration stability
+  nitro: {
+    experimental: {
+      wasm: true
+    },
+    routeRules: {
+      "/dashboard/**": { prerender: false },
+      "/profile/**": { ssr: false }, // Client-side only for profile pages
+    },
+  },
+  // Fix router issues
+  router: {
+    options: {
+      strict: false,
+    },
+  },
+  // Add app configuration for hydration
+  app: {
+    head: {
+      viewport: 'width=device-width, initial-scale=1',
     }
-  }
-})
+  },
+});
