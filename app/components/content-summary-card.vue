@@ -2,7 +2,7 @@
   <div class="buyer-card" :class="cardBorderClass">
     <div class="flex justify-between items-center">
       <div class=" flex flex-row items-center gap-2 justify-start">
-      <img :src="image" alt="Buyer Avatar" class=" w-9 h-9 bg-slate-200 rounded-full object-cover" />
+      <img :src="buyer.avatar || '/favicon.ico'" alt="Buyer Avatar" class=" w-9 h-9 bg-slate-200 rounded-full object-cover" />
     <div class=" flex flex-col items-start justify-center">
       <p>{{ buyer.buyerName }}</p>
       <small class="text-slate-400">{{ buyer.createAt || '12-Aug-2025, 05:30 PM' }}</small>
@@ -239,7 +239,7 @@
 <script setup>
 import { Icon } from "@iconify/vue";
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import image from './assets/images/image.png';
+
 const props = defineProps({
   buyer: { type: Object, required: true }
 });

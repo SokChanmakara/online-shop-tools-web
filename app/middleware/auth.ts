@@ -3,7 +3,7 @@ import { useAuth } from '@/composables/useAuth'
 export default defineNuxtRouteMiddleware(async (to, from) => {
   
   // Skip middleware on server-side to prevent hydration issues
-  if (process.server) return
+  if (import.meta.server) return
   
   // Wait for DOM to be ready
   if (typeof window === 'undefined') return

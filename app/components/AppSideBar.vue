@@ -1,61 +1,3 @@
-<script setup lang="ts">
-import { NuxtLink } from '#components';
-import { ref } from 'vue';
-
-const showMobileMenu = ref(false);
-const showLogoutMenu = ref(false);
-
-const navigationItems = [
-  {
-    name: 'Dashboard',
-    path: '/',
-    icon: 'majesticons:dashboard-line'
-  },
-  {
-    name: 'Messages',
-    path: '/contentSummary/chat_summary',
-    icon: 'majesticons:analytics'
-  },
-  {
-    name: 'CREATE POST',
-    path: '/media/create_post',
-    icon: 'heroicons:document-text'
-  },
-  {
-    name: 'Analytics',
-    path: '/accounting/accounting_page',
-    icon: 'heroicons:chart-bar'
-  },
-  {
-    name: 'Delivery',
-    path: '/delivery/delivery_page',
-    icon: 'heroicons:truck'
-  }
-];
-
-const toggleMobileMenu = () => {
-  showMobileMenu.value = !showMobileMenu.value;
-};
-
-const toggleLogoutMenu = () => {
-  showLogoutMenu.value = !showLogoutMenu.value;
-};
-
-
-const { logout,  user, isLoggedIn,} = useAuth()
-const router = useRouter()
-const handleLogout = async () => {
-  try{
-     await logout()
-   console.log('Logging out...')
-   router.push('/login')
-  }catch(error){
-    console.error('Logout failed:', error)
-  }
-}
-</script>
-
-
 <template>
   <!-- Mobile Menu Button -->
   <button 
@@ -102,7 +44,7 @@ const handleLogout = async () => {
             @click="showMobileMenu = false"
             class="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 gap-2"
             :class="[
-              $route.path === item.path
+              isCurrentRoute(item.path)
                 ? 'bg-blue-50 border-l-4 text-gray-900'
                 : 'text-white hover:bg-gray-50 hover:text-gray-900'
             ]"
@@ -110,7 +52,6 @@ const handleLogout = async () => {
             <Icon :name="item.icon" class="w-5 h-5 mr-3" />
             {{ item.name }}
           </NuxtLink>
-         
         </div>
       </div>
 
@@ -120,7 +61,7 @@ const handleLogout = async () => {
           @click="toggleLogoutMenu"
           class="flex items-center w-full px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200"
           :class="[
-            $route.path === '/setting'
+            isCurrentRoute('/setting')
               ? 'bg-blue-50 text-gray-900'
               : 'text-white hover:bg-gray-50 hover:text-gray-900'
           ]"
@@ -160,3 +101,85 @@ const handleLogout = async () => {
   <!-- Content Spacer for Desktop -->
   <div class="hidden lg:block w-auto"></div>
 </template>
+
+<script setup>
+import { ref } from 'vue'
+
+const showMobileMenu = ref(false)
+const showLogoutMenu = ref(false)
+
+const navigationItems = [
+  {
+    name: 'Dashboard',
+    path: '/',
+    icon: 'majesticons:dashboard-line'
+  },
+  {
+    name: 'Messages',
+    path: '/contentSummary/chat_summary',
+    icon: 'majesticons:analytics'
+  },
+  {
+    name: 'CREATE POST',
+    path: '/media/create_post',
+    icon: 'heroicons:document-text'
+  },
+  {
+    name: 'Analytics',
+    path: '/accounting/accounting_page',
+    icon: 'heroicons:chart-bar'
+  },
+  {
+    name: 'Delivery',
+    path: '/delivery/delivery_page',
+    icon: 'heroicons:truck'
+  }
+]
+
+const toggleMobileMenu = () => {
+  showMobileMenu.value = !showMobileMenu.value
+}
+
+const toggleLogoutMenu = () => {
+  showLogoutMenu.value = !showLogoutMenu.value
+}
+
+// Safe initialization with error handling
+let authComposable
+let routeComposable
+
+try {
+  authComposable = useAuth()
+  routeComposable = useRoute()
+} catch (error) {
+  console.error('Failed to initialize composables in sidebar:', error)
+  // Provide fallback values
+  authComposable = {
+    logout: async () => console.warn('Logout not available'),
+    user: ref(null),
+    isLoggedIn: ref(false)
+  }
+  routeComposable = { path: '/' }
+}
+
+const { logout, user, isLoggedIn } = authComposable
+const route = routeComposable
+
+const handleLogout = async () => {
+  try {
+    await logout()
+    console.log('Logging out...')
+    await navigateTo('/login')
+  } catch (error) {
+    console.error('Logout failed:', error)
+  }
+}
+
+const isCurrentRoute = (path) => {
+  try {
+    return route.path === path
+  } catch {
+    return false
+  }
+}
+</script>

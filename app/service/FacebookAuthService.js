@@ -75,12 +75,17 @@ class FacebookAuthService {
    * Securely store Facebook token
    */
   storeToken(token) {
+    // Skip during SSR
+    if (typeof window === 'undefined') return;
+    
     try {
       // Basic encoding for client-side storage
       const encodedToken = btoa(token);
       
       // Store in localStorage with encoded value
-      localStorage.setItem(this.tokenKey, encodedToken);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(this.tokenKey, encodedToken);
+      }
       
       // Store in cookie for SSR (only works on client-side)
       if (typeof document !== 'undefined') {
@@ -98,6 +103,9 @@ class FacebookAuthService {
    * Get stored Facebook token
    */
   getToken() {
+    // Skip during SSR
+    if (typeof window === 'undefined') return null;
+    
     try {
       // Try cookie first (more secure)
       let encodedToken = null;
@@ -110,7 +118,7 @@ class FacebookAuthService {
       }
       
       // Fallback to localStorage
-      if (!encodedToken) {
+      if (!encodedToken && typeof localStorage !== 'undefined') {
         encodedToken = localStorage.getItem(this.tokenKey);
       }
       
@@ -126,8 +134,13 @@ class FacebookAuthService {
    * Remove stored token
    */
   removeToken() {
+    // Skip during SSR
+    if (typeof window === 'undefined') return;
+    
     try {
-      localStorage.removeItem(this.tokenKey);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(this.tokenKey);
+      }
       
       // Clear cookie
       if (typeof document !== 'undefined') {

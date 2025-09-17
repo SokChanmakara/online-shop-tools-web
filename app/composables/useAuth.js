@@ -13,26 +13,26 @@ export const useAuth = () => {
     
     try {
       isLoading.value = true
-      console.log('🔄 Initializing authentication state...')
+      console.log('Initializing authentication state...')
       
       const authenticated = await FacebookAuthService.isAuthenticated()
       
       if (authenticated) {
-        console.log('✅ User is authenticated, fetching user data...')
+        console.log(' User is authenticated, fetching user data...')
         const userData = await FacebookAuthService.getMe()
         user.value = userData
-        console.log('👤 User data loaded:', userData.name)
+        console.log(' User data loaded:', userData.name)
         
         // Debug: Log complete user information
         console.log(' USEAUTH - Complete User Debug Info:')
         console.log('  - Facebook Token Available:', !!FacebookAuthService.getToken())
-        console.log('  - Full User Object:', JSON.stringify(userData, null, 2))
+        // console.log('  - Full User Object:', JSON.stringify(userData, null, 2))
       } else {
-        console.log('❌ User is not authenticated')
+        console.log(' User is not authenticated')
         user.value = null
       }
     } catch (error) {
-      console.error('❌ Auth initialization failed:', error)
+      console.error('Auth initialization failed:', error)
       user.value = null
     } finally {
       isLoading.value = false

@@ -67,7 +67,7 @@
     <ContentSummaryCard
       v-else
       v-for="(buyer, i) in filteredBuyers"
-      :key="buyer.id || i"
+      :key="`buyer-${buyer.id || buyer.userId || i}`"
       :buyer="buyer"
       @contact="handleContact"
     />
@@ -131,7 +131,9 @@ const groupedBuyers = computed(() => {
     }
   })
   
-  return Object.values(grouped)
+  const result = Object.values(grouped)
+  console.log('Grouped buyers result:', result)
+  return result
 })
 
 // Computed filtered buyers based on current filter
@@ -157,7 +159,18 @@ const loadBuyerData = async () => {
   error.value = ''
   
   try {
-    buyers.value = await fetchBuyers()
+    const fetchedBuyers = await fetchBuyers()
+    console.log('Fetched buyers:', fetchedBuyers)
+    console.log('First buyer sample:', fetchedBuyers[0])
+    
+    // Ensure all buyers have valid string IDs
+    const validatedBuyers = fetchedBuyers.map((buyer, index) => ({
+      ...buyer,
+      id: String(buyer.id || buyer.userId || `temp-${index}`),
+      userId: String(buyer.userId || buyer.id || `user-${index}`)
+    }))
+    
+    buyers.value = validatedBuyers
   } catch (err) {
     console.error('Error loading buyer data:', err)
     error.value = 'Failed to load chat data. Please try again.'
@@ -169,14 +182,19 @@ const loadBuyerData = async () => {
 // Handle contact buyer action
 const handleContact = (buyer) => {
   try {
+    console.log('handleContact called with buyer:', buyer)
+    console.log('buyer type:', typeof buyer)
+    console.log('buyer.id:', buyer.id, 'type:', typeof buyer.id)
     contactBuyer(buyer)
   } catch (err) {
+    console.error('Error in handleContact:', err)
     alert(err.message)
   }
 }
 
 // Load data on component mount
 onMounted(() => {
+  console.log('Chat summary component mounted')
   loadBuyerData()
 })
 </script>

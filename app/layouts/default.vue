@@ -67,12 +67,29 @@
 </template>
 
 <script setup>
-// @ts-nocheck
-import { useAuth } from '../composables/useAuth'
-const { user, isLoggedIn, logout } = useAuth()
+// Safe auth handling to prevent SSR issues
+let authState
 
-const handleLogout = () => {
-  logout()
-  navigateTo('/login')
+try {
+  authState = useAuth()
+} catch (error) {
+  console.error('Failed to initialize auth in layout:', error)
+  // Provide safe fallback
+  authState = {
+    user: ref(null),
+    isLoggedIn: ref(false),
+    logout: async () => {}
+  }
+}
+
+const { user, isLoggedIn, logout } = authState
+
+const handleLogout = async () => {
+  try {
+    await logout()
+    await navigateTo('/login')
+  } catch (error) {
+    console.error('Logout failed:', error)
+  }
 }
 </script>
