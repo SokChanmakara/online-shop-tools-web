@@ -35,16 +35,29 @@
           <!-- Case 1: exactly 2 images -->
           <div v-if="previews_images.length === 2" class="w-full flex gap-2">
             <div
-              v-for="(img, i) in previews_images"
+              v-for="(media, i) in previews_images"
               :key="i"
               class="relative w-1/2"
             >
+              <!-- Image preview -->
               <img
-                :src="img"
+                v-if="fileTypes[i] === 'image'"
+                :src="media"
                 @click="openModal(i)"
                 alt="post image"
                 class="w-full h-128 object-cover rounded-lg shadow cursor-pointer"
               />
+              <!-- Video preview -->
+              <video
+                v-else-if="fileTypes[i] === 'video'"
+                :src="media"
+                @click="openModal(i)"
+                class="w-full h-128 object-cover rounded-lg shadow cursor-pointer"
+                controls
+                preload="metadata"
+              >
+                Your browser does not support the video tag.
+              </video>
               <button
                 @click="removeMedia(i)"
                 class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
@@ -59,12 +72,25 @@
             v-else-if="previews_images.length === 1"
             class="w-full flex items-center justify-center relative"
           >
+            <!-- Image preview -->
             <img
+              v-if="fileTypes[0] === 'image'"
               :src="previews_images[0]"
               @click="openModal(0)"
               alt="post image"
               class="w-full h-128 rounded-lg shadow cursor-pointer"
             />
+            <!-- Video preview -->
+            <video
+              v-else-if="fileTypes[0] === 'video'"
+              :src="previews_images[0]"
+              @click="openModal(0)"
+              class="w-full h-128 rounded-lg shadow cursor-pointer"
+              controls
+              preload="metadata"
+            >
+              Your browser does not support the video tag.
+            </video>
             <button
               @click="removeMedia(0)"
               class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
@@ -96,16 +122,29 @@
               class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 w-full mx-auto"
             >
               <div
-                v-for="(img, i) in previews_images.slice(1, 5)"
+                v-for="(media, i) in previews_images.slice(1, 5)"
                 :key="i"
                 class="relative"
               >
+                <!-- Image preview -->
                 <img
-                  :src="img"
+                  v-if="fileTypes[i + 1] === 'image'"
+                  :src="media"
                   alt="post image"
                   class="w-full h-40 object-cover rounded-lg shadow cursor-pointer"
                   @click="openModal(i + 1)"
                 />
+                <!-- Video preview -->
+                <video
+                  v-else-if="fileTypes[i + 1] === 'video'"
+                  :src="media"
+                  class="w-full h-40 object-cover rounded-lg shadow cursor-pointer"
+                  @click="openModal(i + 1)"
+                  preload="metadata"
+                  muted
+                >
+                  Your browser does not support the video tag.
+                </video>
 
                 <!-- Remove button -->
                 <button
@@ -115,6 +154,16 @@
                 >
                   ×
                 </button>
+
+                <!-- Video play icon overlay for videos in grid -->
+                <div
+                  v-if="fileTypes[i + 1] === 'video'"
+                  class="absolute inset-0 flex items-center justify-center pointer-events-none"
+                >
+                  <div class="bg-black bg-opacity-50 rounded-full p-2">
+                    <Icon name="majesticons:play" class="w-6 h-6 text-white" />
+                  </div>
+                </div>
 
                 <!-- Overlay if more remain -->
                 <div
@@ -219,18 +268,43 @@
               <input type="checkbox" /> Instagram
             </label>
           </div>
-
-          <!-- Right: Post button -->
-          <button
-            type="button"
-            class="bg-blue-500 px-[50px] h-[40px] text-white rounded-md disabled:bg-gray-400 disabled:cursor-not-allowed"
-            @click="postToSelectedPages"
-            :disabled="isPosting"
-          >
-            {{ isPosting ? "Posting..." : "Post" }}
-          </button>
         </div>
       </form>
+      <div class="flex justify-center mt-10">
+        <!-- Right: Post button -->
+        <button
+          type="button"
+          class="bg-blue-500 px-[50px] h-[40px] text-white rounded-md disabled:bg-gray-400 disabled:cursor-not-allowed"
+          @click="postToSelectedPages"
+          :disabled="isPosting"
+        >
+          {{ isPosting ? "Posting..." : "Post" }}
+        </button>
+      </div>
+      
+      <!-- Success message with Facebook link -->
+      <div
+        v-if="lastPostResult"
+        class="mt-4 p-4 bg-green-100 border border-green-400 rounded-lg"
+      >
+        <p class="text-green-800">
+          Successfully posted to Facebook!
+          <a
+            :href="`https://www.facebook.com/${lastPostResult.id}`"
+            target="_blank"
+            class="text-blue-600 hover:underline ml-2"
+          >
+            View Post
+          </a>
+        </p>
+      </div>
+      
+      <PopupMessage
+        :visible="popupVisible"
+        :title="popupTitle"
+        :message="popupMessage"
+        @close="popupVisible = false"
+      />
     </div>
 
     <!-- Splitter bar -->
@@ -258,11 +332,9 @@
           />
 
           <div>
-            <p class="font-semibold">Khun Meas</p>
-            <div class="flex items-center space-x-1 text-gray-500 text-sm">
-              <small>37 m</small>
-              <icon name="prime:facebook" class="w-4 h-4"></icon>
-            </div>
+            <p class="font-semibold">
+              {{ selectedPage?.name || "Select a page to post" }}
+            </p>
           </div>
         </div>
 
@@ -275,14 +347,27 @@
         <div class="mb-4">
           <!-- Case 1: exactly 2 images -->
           <div v-if="previews_images.length === 2" class="w-full flex gap-2">
-            <img
-              v-for="(img, i) in previews_images"
-              :key="i"
-              :src="img"
-              @click="openModal(i)"
-              alt="post image"
-              class="w-1/2 h-128 object-cover rounded-lg shadow cursor-pointer"
-            />
+            <div v-for="(media, i) in previews_images" :key="i" class="w-1/2">
+              <!-- Image preview -->
+              <img
+                v-if="fileTypes[i] === 'image'"
+                :src="media"
+                @click="openModal(i)"
+                alt="post image"
+                class="w-full h-128 object-cover rounded-lg shadow cursor-pointer"
+              />
+              <!-- Video preview -->
+              <video
+                v-else-if="fileTypes[i] === 'video'"
+                :src="media"
+                @click="openModal(i)"
+                class="w-full h-128 object-cover rounded-lg shadow cursor-pointer"
+                controls
+                preload="metadata"
+              >
+                Your browser does not support the video tag.
+              </video>
+            </div>
           </div>
 
           <!-- Case 2: 1 image -->
@@ -290,12 +375,25 @@
             v-else-if="previews_images.length === 1"
             class="w-full flex items-center justify-center"
           >
+            <!-- Image preview -->
             <img
+              v-if="fileTypes[0] === 'image'"
               :src="previews_images[0]"
               @click="openModal(0)"
               alt="post image"
               class="w-full h-128 rounded-lg shadow cursor-pointer"
             />
+            <!-- Video preview -->
+            <video
+              v-else-if="fileTypes[0] === 'video'"
+              :src="previews_images[0]"
+              @click="openModal(0)"
+              class="w-full h-128 rounded-lg shadow cursor-pointer"
+              controls
+              preload="metadata"
+            >
+              Your browser does not support the video tag.
+            </video>
           </div>
 
           <!-- Case 3: > 2 images -->
@@ -313,16 +411,39 @@
               class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 w-full mx-auto"
             >
               <div
-                v-for="(img, i) in previews_images.slice(1, 5)"
+                v-for="(media, i) in previews_images.slice(1, 5)"
                 :key="i"
                 class="relative"
               >
+                <!-- Image preview -->
                 <img
-                  :src="img"
+                  v-if="fileTypes[i + 1] === 'image'"
+                  :src="media"
                   alt="post image"
                   class="w-full h-40 object-cover rounded-lg shadow cursor-pointer"
                   @click="openModal(i + 1)"
                 />
+                <!-- Video preview -->
+                <video
+                  v-else-if="fileTypes[i + 1] === 'video'"
+                  :src="media"
+                  class="w-full h-40 object-cover rounded-lg shadow cursor-pointer"
+                  @click="openModal(i + 1)"
+                  preload="metadata"
+                  muted
+                >
+                  Your browser does not support the video tag.
+                </video>
+
+                <!-- Video play icon overlay for videos in grid -->
+                <div
+                  v-if="fileTypes[i + 1] === 'video'"
+                  class="absolute inset-0 flex items-center justify-center pointer-events-none"
+                >
+                  <div class="bg-black bg-opacity-50 rounded-full p-2">
+                    <Icon name="majesticons:play" class="w-6 h-6 text-white" />
+                  </div>
+                </div>
 
                 <!-- Overlay if more remain -->
                 <div
@@ -363,12 +484,26 @@
         ‹
       </button>
 
-      <!-- Image -->
-      <img
-        :src="previews_images[currentIndex]"
-        alt="modal image"
-        class="max-h-[90%] max-w-[90%] rounded-lg shadow-lg"
-      />
+      <!-- Image/Video -->
+      <div class="max-h-[90%] max-w-[90%] rounded-lg shadow-lg">
+        <!-- Image modal -->
+        <img
+          v-if="fileTypes[currentIndex] === 'image'"
+          :src="previews_images[currentIndex]"
+          alt="modal image"
+          class="max-h-[90%] max-w-[90%] rounded-lg shadow-lg"
+        />
+        <!-- Video modal -->
+        <video
+          v-else-if="fileTypes[currentIndex] === 'video'"
+          :src="previews_images[currentIndex]"
+          class="max-h-[90%] max-w-[90%] rounded-lg shadow-lg"
+          controls
+          autoplay
+        >
+          Your browser does not support the video tag.
+        </video>
+      </div>
 
       <!-- Next button -->
       <button
@@ -387,14 +522,26 @@ import CreatePostPopUp from "@/components/create_post/Pop-up.vue";
 import { ref, watch, computed } from "vue";
 import FacebookAuthService from "~/service/FacebookAuthService";
 import FacebookPostingService from "~/service/FacebookPostingService";
+import PopupMessage from "@/components/create_post/PopupMessage.vue";
 
 const images = ref([]);
 const previews_images = ref([]);
 const selectedFiles = ref([]); // Store actual file objects
+const fileTypes = ref([]); // Store file types ('image' or 'video')
 const postMessage = ref(""); // Store the post message
 const showModal = ref(false);
 const currentIndex = ref(0);
 const isPosting = ref(false); // Loading state for posting
+const popupVisible = ref(false);
+const popupTitle = ref("");
+const popupMessage = ref("");
+const lastPostResult = ref(null); // Store the last successful post result
+
+function showPopup(message, title = "Notification") {
+  popupMessage.value = message;
+  popupTitle.value = title;
+  popupVisible.value = true;
+}
 
 function attatchimage() {
   // Skip during SSR
@@ -411,6 +558,7 @@ function attatchimage() {
       const file = files[i];
       selectedFiles.value.push(file); // Store actual file
       images.value.push(file);
+      fileTypes.value.push("image"); // Track that this is an image
       previews_images.value.push(URL.createObjectURL(file));
     }
   };
@@ -431,6 +579,18 @@ const allSelected = computed(() => {
     pages.value.length > 0 && selectedPages.value.length === pages.value.length
   );
 });
+
+// Computed property to get the selected page for preview
+const selectedPage = computed(() => {
+  if (selectedPages.value.length === 1) {
+    return pages.value.find((p) => p.id === selectedPages.value[0]);
+  }
+  return null;
+});
+
+const handleImageError = (event) => {
+  event.target.style.display = "none";
+};
 
 const isIndeterminate = computed(() => {
   return (
@@ -454,21 +614,22 @@ async function postToSelectedPages() {
 
   try {
     isPosting.value = true;
+    lastPostResult.value = null; // Clear previous result
 
     // Validate inputs
     if (selectedPages.value.length === 0) {
-      alert("Please select at least one Facebook page to post to.");
+      showPopup("Please select at least one Facebook page to post to.");
       return;
     }
 
     if (!postMessage.value.trim() && selectedFiles.value.length === 0) {
-      alert("Please add some content to your post (text or media).");
+      showPopup("Please add some content to your post (text or media).");
       return;
     }
 
     const user_token = FacebookAuthService.getToken();
     if (!user_token) {
-      alert("Please log in to Facebook first.");
+      showPopup("Please log in to Facebook first.");
       return;
     }
 
@@ -482,6 +643,7 @@ async function postToSelectedPages() {
     console.log("Posting to pages:", selectedPagesData);
 
     // Process each selected page
+    let successfulPosts = [];
     for (const page of selectedPagesData) {
       try {
         let postResult;
@@ -523,23 +685,33 @@ async function postToSelectedPages() {
           );
         }
 
+        if (postResult && postResult.id) {
+          successfulPosts.push(postResult);
+        }
         console.log(`Successfully posted to ${page.name}:`, postResult);
       } catch (pageError) {
         console.error(`Failed to post to ${page.name}:`, pageError);
-        alert(`Failed to post to ${page.name}: ${pageError.message}`);
+        showPopup(`Failed to post to ${page.name}: ${pageError.message}`);
       }
+    }
+
+    // Store the first successful post result for the success message
+    if (successfulPosts.length > 0) {
+      lastPostResult.value = successfulPosts[0];
     }
 
     // Clear form after successful posting
     postMessage.value = "";
     selectedFiles.value = [];
     previews_images.value = [];
+    fileTypes.value = [];
     selectedPages.value = [];
 
-    alert("Posts have been published successfully!");
+    showPopup("Posts have been published successfully!", "Success");
+
   } catch (err) {
     console.error("Error posting to pages:", err);
-    alert(`Error posting: ${err.message}`);
+    showPopup(`Error posting: ${err.message}`);
   } finally {
     isPosting.value = false;
   }
@@ -585,6 +757,7 @@ function attatchVideo() {
       const file = files[i];
       selectedFiles.value.push(file); // Store actual file
       images.value.push(file);
+      fileTypes.value.push("video"); // Track that this is a video
       previews_images.value.push(URL.createObjectURL(file));
     }
   };
@@ -599,9 +772,10 @@ function removeMedia(index) {
     // Revoke the object URL to free memory
     URL.revokeObjectURL(previews_images.value[index]);
 
-    // Remove from both arrays
+    // Remove from all arrays
     previews_images.value.splice(index, 1);
     selectedFiles.value.splice(index, 1);
+    fileTypes.value.splice(index, 1);
   }
 }
 
@@ -610,9 +784,13 @@ function clearAllMedia() {
   // Revoke all object URLs to free memory
   previews_images.value.forEach((url) => URL.revokeObjectURL(url));
 
-  // Clear both arrays
+  // Clear all arrays
   previews_images.value = [];
   selectedFiles.value = [];
+  fileTypes.value = [];
+  
+  // Clear success message
+  lastPostResult.value = null;
 }
 function openModal(index) {
   currentIndex.value = index;

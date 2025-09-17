@@ -13,7 +13,7 @@
 useHead({
   script: [
     {
-      src: `https://connect.facebook.net/km_KH/sdk.js#xfbml=1&version=${useRuntimeConfig().public.facebookGraphVersion}.0&appId=${useRuntimeConfig().public.facebookAppId}` ,
+      src: `https://connect.facebook.net/km_KH/sdk.js#xfbml=1&version=v23.0&appId=4255300844748841` ,
       async: true,
       defer: true,
       crossorigin: 'anonymous'
