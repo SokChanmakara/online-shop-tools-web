@@ -157,7 +157,7 @@ class FacebookPostingService{
             formData.append('published', 'false'); // Don't publish immediately
             formData.append('access_token', pageAccessToken);
             
-            uploadResponse = await fetch(`https://graph.facebook.com/${pageId}/videos`, {
+            uploadResponse = await fetch(`https://graph-video.facebook.com/v23.0/${pageId}/videos`, {
               method: 'POST',
               body: formData
             });
