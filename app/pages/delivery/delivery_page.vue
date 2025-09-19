@@ -50,8 +50,7 @@ import FacebookPostingService from '~/service/FacebookPostingService';
 import FacebookAuthService from '~/service/FacebookAuthService';
 
 definePageMeta({
-  title: 'Delivery',
-  middleware: 'auth'
+  title: 'Delivery'
 })
 
 // Reactive data

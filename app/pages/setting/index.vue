@@ -7,7 +7,6 @@
 
 <script setup>
 definePageMeta({
-  title: 'Profile',
-  middleware: 'auth'
+  title: 'Profile'
 })
 </script>

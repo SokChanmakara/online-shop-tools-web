@@ -131,8 +131,7 @@
 
 <script setup>
 definePageMeta({
-  title: 'Dashboard',
-  middleware: 'auth'
+  title: 'Dashboard'
 })
 const summarys = [
   {

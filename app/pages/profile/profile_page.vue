@@ -155,8 +155,7 @@
 <script setup>
 import { ref } from "vue";
 definePageMeta({
-  title: "Profile",
-  middleware: "auth",
+  title: "Profile"
 });
 
 // Reactive state

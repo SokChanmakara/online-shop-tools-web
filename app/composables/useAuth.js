@@ -34,6 +34,9 @@ export const useAuth = () => {
     } catch (error) {
       console.error('Auth initialization failed:', error)
       user.value = null
+      if(error.message === 'NETWORK_ERROR'){
+        console.warn('Backend appears to be down');
+      }
     } finally {
       isLoading.value = false
     }

@@ -6,7 +6,6 @@
 </template>
 <script setup>
  definePageMeta({
-  title: 'Accounting',
-  middleware: 'auth'
+  title: 'Accounting'
 })
 </script>

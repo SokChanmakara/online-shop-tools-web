@@ -185,13 +185,20 @@ class FacebookAuthService {
         // If token is invalid, remove it
         if (response.status === 401) {
           this.removeToken();
+          throw new Error('UNAUTHORIZED');
+        }
+        else if(response.status >= 500){
+          throw new Error('BACKEND_ERROR');
         }
         throw new Error(data.message || 'Failed to fetch user data');
       }
       
       return data;
     } catch (error) {
-      console.error('Failed to get user data:', error);
+      if(error.name === 'TypeError' && error.message.includes('fetch')){
+        throw new Error('NETWORK_ERROR')
+        // console.error('Failed to get user data:', error);
+      }
       throw error;
     }
   }
@@ -207,6 +214,11 @@ class FacebookAuthService {
       await this.getMe();
       return true;
     } catch (error) {
+      if(error.message?.includes('fetch') ||
+         error.message?.includes('NetworkError')||
+         error.message?.includes('Failed to fetch')){
+          console.ware('Backend connectivity issue detected');
+         }
       return false;
     }
   }

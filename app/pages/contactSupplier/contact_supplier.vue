@@ -4,8 +4,7 @@
 </template>
 <script setup>
 definePageMeta({
-  title: 'Contact Supplier',
-  middleware: 'auth'
+  title: 'Contact Supplier'
 })
 
 </script>
