@@ -26,11 +26,18 @@ class FacebookAuthService {
         redirectUri 
       });
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+
       const response = await fetch(`${this.baseURL}/facebook/auth-code`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
+        signal: controller.signal
       });
+
+      clearTimeout(timeoutId);
+      console.log('✅ Fetch completed successfully, response status:', response.status);
 
       const data = await response.json();
       console.log('Backend response status:', response.status);
@@ -57,7 +64,23 @@ class FacebookAuthService {
 
       return data;
     } catch (error) {
-      console.error(' Authentication failed:', error.message);
+      console.error('🚨 Authentication failed:', error);
+      
+      // Provide more specific error information
+      if (error.name === 'AbortError') {
+        console.error('⏱️ Request timeout after 30 seconds');
+        throw new Error('Request timed out. Please try again.');
+      }
+      
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        console.error('🌐 Network Error Details:');
+        console.error('- This appears to be a network connectivity issue');
+        console.error('- Backend URL:', `${this.baseURL}/facebook/auth-code`);
+        console.error('- Check if backend server is running on port 3000');
+        console.error('- Check for CORS configuration');
+        throw new Error('Network connection failed. Please check if the backend server is running.');
+      }
+      
       throw error;
     }
   }

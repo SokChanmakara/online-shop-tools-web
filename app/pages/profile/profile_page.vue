@@ -4,7 +4,7 @@
     <div
       class="bg-white shadow-sm border-b border-gray-200 rounded-xl ml-28 mr-28"
     >
-      <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+      <div class="min-w-7xl mx-auto sm:px-6 lg:px-8">
         <div class="flex justify-between items-center py-4">
           <div>
             <h1 class="text-2xl font-bold text-gray-900">My Profile</h1>

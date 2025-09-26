@@ -49,7 +49,7 @@
     </div>
 
     <ClientOnly>
-      <AppSideBar />
+      <AppSidebar />
       <template #fallback>
         <!-- Sidebar skeleton for SSR -->
         <div class="w-64 bg-secondary min-h-screen hidden lg:block">
@@ -67,6 +67,8 @@
 </template>
 
 <script setup>
+import { AppSidebar } from '#components'
+
 // Safe auth handling to prevent SSR issues
 let authState
 
