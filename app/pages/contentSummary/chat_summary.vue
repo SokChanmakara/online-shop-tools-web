@@ -19,7 +19,7 @@
         >
           Bought ({{ stats.complete }})
         </button>
-        <button class=" bg-gray-200 px-3 py-1 rounded-md text-sm font-medium transition-colors">
+        <button @click="setFilter('asking')" class=" bg-gray-200 px-3 py-1 rounded-md text-sm font-medium transition-colors">
           Asking (2)
         </button>
         <button 
@@ -28,9 +28,6 @@
                    currentFilter === 'incomplete' ? 'bg-red-500 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300']"
         >
           Other ({{ stats.incomplete }})
-        </button>
-        <button class="bg-gray-200 px-3 py-1 rounded-md text-sm font-medium transition-colors">
-          Delivered (0)
         </button>
         <button class="bg-gray-200 px-3 py-1 rounded-md text-sm font-medium transition-colors">
           Cancelled (0)
