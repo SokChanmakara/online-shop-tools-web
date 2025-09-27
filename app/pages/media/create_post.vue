@@ -181,31 +181,36 @@
         </div>
         <!-- Add to your post -->
         <div
-          class="mb-4 flex items-center justify-between px-8 border-2 border-solid rounded-md"
+          class="mb-4 flex items-center justify-between px-4 border-2 border-solid rounded-md"
         >
+          <!-- Main button -->
           <button
             @click="isPopupVisible = true"
-            class="w-full mr-8 h-full py-2 text-start pl-10"
+            class="flex-1 h-10 text-start pl-4"
             type="button"
             id="popup"
-          ></button>
+          >
+            <!-- Optional text or placeholder -->
+            Select file...
+          </button>
 
-          <div class="flex gap-4">
+          <!-- Image/Video buttons -->
+          <div class="flex gap-2 ml-4">
             <button
               @click="attatchimage()"
-              class="px-4 flex items-center gap-2 py-1 rounded-md hover:bg-slate-200"
+              class="px-3 flex items-center gap-1 py-1 rounded-md hover:bg-slate-200"
               type="button"
             >
-              <Icon name="majesticons:image" class="w-6 h-6 text-grey-500" />
+              <Icon name="majesticons:image" class="w-5 h-5 text-gray-500" />
             </button>
             <button
               @click="attatchVideo()"
-              class="px-4 flex items-center gap-2 py-1 rounded-md hover:bg-slate-200"
+              class="px-3 flex items-center gap-1 py-1 rounded-md hover:bg-slate-200"
               type="button"
             >
               <Icon
                 name="majesticons:video-plus"
-                class="w-6 h-6 text-grey-500"
+                class="w-5 h-5 text-gray-500"
               />
             </button>
           </div>
@@ -267,6 +272,9 @@
             <label class="flex items-center gap-2 font-medium">
               <input type="checkbox" /> Instagram
             </label>
+            <label class="flex items-center gap-2 font-medium">
+              <input type="checkbox" /> Telegram
+            </label>
           </div>
         </div>
       </form>
@@ -281,7 +289,7 @@
           {{ isPosting ? "Posting..." : "Post" }}
         </button>
       </div>
-      
+
       <!-- Success message with Facebook link -->
       <div
         v-if="lastPostResult"
@@ -298,7 +306,7 @@
           </a>
         </p>
       </div>
-      
+
       <PopupMessage
         :visible="popupVisible"
         :title="popupTitle"
@@ -618,7 +626,7 @@ async function postToSelectedPages() {
 
     // Validate inputs
     if (selectedPages.value.length === 0) {
-      showPopup("Please select at least one Facebook page to post to.");
+      showPopup("Please select at least one Social Media to post to.");
       return;
     }
 
@@ -708,7 +716,6 @@ async function postToSelectedPages() {
     selectedPages.value = [];
 
     showPopup("Posts have been published successfully!", "Success");
-
   } catch (err) {
     console.error("Error posting to pages:", err);
     showPopup(`Error posting: ${err.message}`);
@@ -788,7 +795,7 @@ function clearAllMedia() {
   previews_images.value = [];
   selectedFiles.value = [];
   fileTypes.value = [];
-  
+
   // Clear success message
   lastPostResult.value = null;
 }
