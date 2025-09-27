@@ -12,15 +12,15 @@
         <!-- <label class="p-0 m-0 mr-2">Status</label> -->
         <div class="relative">
           <div 
-            class="border rounded px-2 py-1 text-sm focus:outline-none focus:ring w-[140px] pr-8 cursor-pointer bg-white"
+            class="border rounded px-2 py-1 text-sm focus:outline-none focus:ring w-[100px] pr-8 cursor-pointer bg-white"
             @click="toggleDropdown"
           >
-            <span v-if="!selectedStatus" class="text-gray-400">Select status</span>
-            <span v-else class="text-gray-900">{{ selectedStatus }}</span>
+            <span v-if="!selectedStatus" class="text-gray-400">Status</span>
+            <span v-else class="text-gray-900 ">{{ selectedStatus }}</span>
           </div>
           <Icon 
             icon="material-symbols:keyboard-arrow-down-rounded" 
-            class="absolute right-2 top-2 text-gray-500 cursor-pointer transition-transform"
+            class="absolute right-0 top-2 text-gray-500 cursor-pointer transition-transform"
             :class="{ 'rotate-180': isDropdownOpen }"
             @click="toggleDropdown"
           />
@@ -298,7 +298,7 @@ const selectedStatus = ref('')
 const isDropdownOpen = ref(false)
 const statusOptions = [
   { value: 'pending', label: 'Pending' },
-  { value: 'in_progress', label: 'In Progress' },
+  { value: 'in_progress', label: 'Progressing' },
   { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' }
 ]

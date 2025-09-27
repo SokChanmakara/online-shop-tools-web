@@ -49,11 +49,13 @@
         </p>
 
         <!-- Button -->
-        <div
-          class="bg-blue-500 text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-blue-600 active:scale-95 hover:-translate-y-1 transition-all duration-100"
-        >
-          {{ action.buttonText }}
-        </div>
+        <NuxtLink to="/media/create_post">
+          <div
+            class="bg-blue-500 text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-blue-600 active:scale-95 hover:-translate-y-1 transition-all duration-100"
+          >
+            {{ action.buttonText }}
+          </div>
+        </NuxtLink>
       </AppQuickAction>
     </div>
 
