@@ -7,7 +7,7 @@ import {
 
 // SEO and Meta configuration
 useHead({
-  title: 'Shopify - Build Your Online Business | E-commerce Platform',
+  title: 'Shoppio - Build Your Online Business | E-commerce Platform',
   meta: [
     { 
       name: 'description', 

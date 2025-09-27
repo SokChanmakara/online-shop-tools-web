@@ -221,9 +221,9 @@ const loadProfile = async () => {
     // If it's an authentication error, clear the token
     if (err.message.includes('Authentication failed') || err.message.includes('login again')) {
       FacebookAuthService.removeToken();
-      // Optionally redirect to login
+      // Optionally redirect to landing page  
       setTimeout(() => {
-        navigateTo('/login');
+        navigateTo('/landing/HomePage');
       }, 3000);
     }
   } finally {

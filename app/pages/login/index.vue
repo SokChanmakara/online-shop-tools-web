@@ -11,12 +11,15 @@ definePageMeta({
 })
 
 // Composables
-const { login, loginWithAuthCode, isLoggedIn } = useAuth()
+const { login, loginWithAuthCode, isLoggedIn, logout, user } = useAuth()
 const router = useRouter()
 
 // State
 const isLoading = ref(false)
 const error = ref(null)
+const email = ref('')
+const password = ref('')
+const errorMessage = computed(() => error.value)
 
 // Methods
 const handleFacebookLogin = async () => {
@@ -28,6 +31,38 @@ const handleFacebookLogin = async () => {
   } catch (error) {
     console.error('Login failed:', error)
     error.value = error.message
+  } finally {
+    isLoading.value = false
+  }
+}
+
+const handleEmailLogin = async () => {
+  try {
+    isLoading.value = true
+    error.value = null
+    // This is a placeholder for email/password login
+    // You would implement actual email/password authentication here
+    console.log('Email login not implemented yet')
+    error.value = 'Email login not implemented yet'
+  } catch (err) {
+    error.value = err.message
+  } finally {
+    isLoading.value = false
+  }
+}
+
+const navigateToDashboard = async () => {
+  await navigateTo('/dashboard')
+}
+
+const handleLogout = async () => {
+  try {
+    isLoading.value = true
+    await logout()
+    // Redirect to landing page after logout
+    await navigateTo('/landing/HomePage')
+  } catch (err) {
+    error.value = err.message
   } finally {
     isLoading.value = false
   }
@@ -79,7 +114,7 @@ const handleFacebookRedirect = async () => {
       console.log('Login successful, redirecting to dashboard...')
       
       // Redirect to dashboard
-      router.push('/')
+      await navigateTo('/dashboard')
       
     } catch (authError) {
       console.error('Authentication failed:', authError)
@@ -104,7 +139,7 @@ onMounted(async () => {
   // Then check if already logged in
   if (isLoggedIn.value) {
     console.log('User already logged in, redirecting...')
-    router.push('/')
+    await navigateTo('/dashboard')
   }
 })
 

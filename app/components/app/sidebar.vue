@@ -169,7 +169,7 @@ const handleLogout = async () => {
   try {
     await logout()
     console.log('Logging out...')
-    await navigateTo('/login')
+    await navigateTo('/landing/HomePage')
   } catch (error) {
     console.error('Logout failed:', error)
   }
