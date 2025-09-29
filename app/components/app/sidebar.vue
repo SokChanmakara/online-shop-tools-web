@@ -26,11 +26,7 @@
         <NuxtLink to="/" @click="showMobileMenu = false"> 
           <div class="flex justify-around p-5 mb-10">
             <div>
-              <img
-                src="https://i.pinimg.com/736x/6f/32/17/6f3217d9e1c4cfc489ae389f513fdebf.jpg"
-                alt="profile"
-                class="w-10 h-10 rounded-md"
-              />
+              <Icon name="line-md:bluesky" class="w-10 h-10 text-blue-400" />
             </div>
             <div class="text-light self-center font-Poppins">Shoppio</div>
           </div>
