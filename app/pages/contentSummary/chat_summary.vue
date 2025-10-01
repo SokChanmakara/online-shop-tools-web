@@ -72,7 +72,7 @@
       <p class="text-gray-500">No buyers match the current filter</p>
     </div>
     <div v-if="!loading && buyers.length === 0" class="col-span-full text-center py-8">
-      <p class="text-gray-500">No chat data available</p>
+      <p class="text-gray-500">Message and Comment Not Available ˶ᵔ ᵕ ᵔ˶</p>
     </div>
   </div>
 </template>
