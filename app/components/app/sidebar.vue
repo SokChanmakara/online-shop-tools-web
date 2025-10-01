@@ -111,7 +111,7 @@ const navigationItems = [
     icon: 'majesticons:dashboard-line'
   },
   {
-    name: 'Messages',
+    name: 'Messages & Comments',
     path: '/contentSummary/chat_summary',
     icon: 'majesticons:analytics'
   },
