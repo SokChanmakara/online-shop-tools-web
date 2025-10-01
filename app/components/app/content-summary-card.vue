@@ -65,34 +65,49 @@
             <Icon icon="mdi:package-variant" width="20" height="20" />
           </div>
           <div class="flex-1 min-w-0">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-xs font-medium text-gray-500 uppercase"
-                >Product:</span
-              >
-              <span
-                class="text-sm font-medium relative group cursor-help"
-                :class="
-                  buyer.analyzedProduct
-                    ? 'text-gray-800'
-                    : 'text-gray-500 italic'
-                "
-              >
-                <span class="truncate inline-block max-w-[150px]">{{
-                  buyer.analyzedProduct || "Not detected"
-                }}</span>
-                <!-- Tooltip -->
-                <span
-                  class="invisible group-hover:visible absolute left-0 top-full mt-1 bg-black text-white text-xs rounded px-2 py-1 z-30 shadow-lg w-max max-w-xs"
+            <div class="flex items-center justify-between w-full">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-medium text-gray-500 uppercase"
+                  >Product:</span
                 >
-                  {{ buyer.analyzedProduct || "Not detecgggggted" }}
+                <span
+                  class="text-xs font-medium relative group cursor-help"
+                  :class="
+                    buyer.analyzedProduct
+                      ? 'text-gray-800'
+                      : 'text-gray-500 italic'
+                  "
+                >
+                  <span class="truncate inline-block max-w-[150px]">{{
+                    buyer.analyzedProduct || "Not detected"
+                  }}</span>
+                  <!-- Tooltip -->
+                  <span
+                    class="invisible group-hover:visible absolute left-0 top-full mt-1 bg-black text-white text-xs rounded px-2 py-1 z-30 shadow-lg w-max max-w-xs"
+                  >
+                    {{ buyer.analyzedProduct || "Not detected" }}
+                  </span>
                 </span>
-              </span>
-              <span
-                v-if="buyer.analyzedProductConfidence"
-                class="px-1.5 py-0.5 text-xs font-medium bg-gray-200 text-gray-800 rounded-full"
+                <span
+                  v-if="buyer.analyzedProductConfidence"
+                  class="px-1.5 py-0.5 text-xs font-medium bg-gray-200 text-gray-800 rounded-full"
+                >
+                  {{ Math.round(buyer.analyzedProductConfidence * 100) }}%
+                </span>
+              </div>
+              <!-- Add Product Button -->
+              <button
+                v-if="!buyer.analyzedProduct"
+                @click="addProduct"
+                class="add-info-btn"
+                title="Add product information"
               >
-                {{ Math.round(buyer.analyzedProductConfidence * 100) }}%
-              </span>
+                <Icon
+                  icon="ic:baseline-mode-edit-outline"
+                  width="12"
+                  height="12"
+                />
+              </button>
             </div>
           </div>
         </div>
@@ -103,26 +118,41 @@
             <Icon icon="mdi:map-marker" width="20" height="20" />
           </div>
           <div class="flex-1 min-w-0">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-xs font-medium text-gray-500 uppercase"
-                >Location:</span
+            <div class="flex items-center justify-between w-full">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-medium text-gray-500 uppercase"
+                  >Location:</span
+                >
+                <span
+                  class="text-xs font-medium"
+                  :class="
+                    buyer.analyzedLocation
+                      ? 'text-gray-800'
+                      : 'text-gray-500 italic'
+                  "
+                >
+                  {{ buyer.analyzedLocation || "Not provided" }}
+                </span>
+                <span
+                  v-if="buyer.analyzedLocationConfidence"
+                  class="px-1.5 py-0.5 text-xs font-medium bg-gray-200 text-gray-800 rounded-full"
+                >
+                  {{ Math.round(buyer.analyzedLocationConfidence * 100) }}%
+                </span>
+              </div>
+              <!-- Add Location Button -->
+              <button
+                v-if="!buyer.analyzedLocation"
+                @click="addLocation"
+                class="add-info-btn"
+                title="Add location information"
               >
-              <span
-                class="text-sm font-medium"
-                :class="
-                  buyer.analyzedLocation
-                    ? 'text-gray-800'
-                    : 'text-gray-500 italic'
-                "
-              >
-                {{ buyer.analyzedLocation || "Not provided" }}
-              </span>
-              <span
-                v-if="buyer.analyzedLocationConfidence"
-                class="px-1.5 py-0.5 text-xs font-medium bg-gray-200 text-gray-800 rounded-full"
-              >
-                {{ Math.round(buyer.analyzedLocationConfidence * 100) }}%
-              </span>
+                <Icon
+                  icon="ic:baseline-mode-edit-outline"
+                  width="12"
+                  height="12"
+                />
+              </button>
             </div>
           </div>
         </div>
@@ -133,18 +163,33 @@
             <Icon icon="mdi:phone" width="20" height="20" />
           </div>
           <div class="flex-1 min-w-0">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-xs font-medium text-gray-500 uppercase"
-                >Phone:</span
+            <div class="flex items-center justify-between w-full">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-medium text-gray-500 uppercase"
+                  >Phone:</span
+                >
+                <span
+                  class="text-xs font-medium"
+                  :class="
+                    buyer.phoneNumber ? 'text-gray-800' : 'text-gray-500 italic'
+                  "
+                >
+                  {{ buyer.phoneNumber || "Not provided" }}
+                </span>
+              </div>
+              <!-- Add Phone Button -->
+              <button
+                v-if="!buyer.phoneNumber"
+                @click="addPhone"
+                class="add-info-btn"
+                title="Add phone number"
               >
-              <span
-                class="text-sm font-medium"
-                :class="
-                  buyer.phoneNumber ? 'text-gray-800' : 'text-gray-500 italic'
-                "
-              >
-                {{ buyer.phoneNumber || "Not provided" }}
-              </span>
+                <Icon
+                  icon="ic:baseline-mode-edit-outline"
+                  width="12"
+                  height="12"
+                />
+              </button>
             </div>
           </div>
         </div>
@@ -228,19 +273,29 @@
           <!-- Message Input Area -->
           <div class="message-input-area">
             <div class="input-container">
-              <input
+              <textarea
                 v-model="newMessage"
-                type="text"
                 placeholder="Type a message..."
                 class="message-input"
-                @keypress.enter="sendMessage"
-              />
+                rows="1"
+                ref="messageTextarea"
+                @keypress.enter.exact="sendMessage"
+                @keypress.enter.shift.exact="addNewLine"
+                @input="adjustTextareaHeight"
+              ></textarea>
+              <button
+                @click="openTemplateMessage()"
+                class="template-button"
+                title="Message Templates"
+              >
+                <Icon icon="line-md:list-3-filled" width="14" height="14" />
+              </button>
               <button
                 @click="sendMessage"
                 class="send-button"
                 :disabled="!newMessage.trim()"
               >
-                <Icon icon="mdi:send" width="18" height="18" />
+                <Icon icon="mdi:send" width="14" height="14" />
               </button>
             </div>
           </div>
@@ -306,26 +361,75 @@
           </div>
 
           <!-- Modal Body - Scrollable -->
-          <div class="flex-1 overflow-y-scroll p-4">
+          <div class="flex-1 overflow-y-scroll p-4 bg-white">
             <div
               v-for="(message, index) in buyer.messages"
               :key="index"
-              class="message-item-modal"
+              class="message-bubble-wrapper-modal"
+              :class="{ 'is-own-message-modal': index % 2 === 0 }"
             >
-              <div class="bg-gray-50 rounded-lg p-3 mb-3 break-words">
-                <p
-                  class="text-sm text-gray-900 leading-relaxed whitespace-pre-wrap"
-                >
-                  {{ message }}
-                </p>
+              <div class="message-bubble-modal">
+                <div class="message-header-modal">
+                  <img
+                    :src="
+                      index % 2 === 0
+                        ? '/favicon.ico'
+                        : buyer.avatar || '/favicon.ico'
+                    "
+                    alt="Profile"
+                    class="message-avatar-modal"
+                  />
+                  <div class="message-info-modal">
+                    <span class="message-sender-modal">
+                      {{ index % 2 === 0 ? "You" : buyer.buyerName }}
+                    </span>
+                    <span class="message-timestamp-modal">
+                      {{ formatMessageTime(index) }}
+                    </span>
+                  </div>
+                </div>
+                <div class="message-content-modal">
+                  <p class="message-text-modal break-words whitespace-pre-wrap">
+                    {{ message }}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
 
           <!-- Modal Footer -->
           <div class="p-4 border-t bg-gray-50 flex-shrink-0">
-            <div class="text-sm text-gray-600">
+            <!-- <div class="text-sm text-gray-600">
               Total: {{ buyer.messages.length }} messages
+            </div> -->
+            <!-- Input container field -->
+            <div class="message-input-area">
+              <div class="input-container">
+                <textarea
+                  v-model="newMessage"
+                  placeholder="Type a message..."
+                  class="message-input"
+                  rows="1"
+                  ref="messageTextarea"
+                  @keypress.enter.exact="sendMessage"
+                  @keypress.enter.shift.exact="addNewLine"
+                  @input="adjustTextareaHeight"
+                ></textarea>
+                <button
+                  @click="openTemplateMessage()"
+                  class="template-button"
+                  title="Message Templates"
+                >
+                  <Icon icon="line-md:list-3-filled" width="14" height="14" />
+                </button>
+                <button
+                  @click="sendMessage"
+                  class="send-button"
+                  :disabled="!newMessage.trim()"
+                >
+                  <Icon icon="mdi:send" width="14" height="14" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -350,12 +454,77 @@
         Contact via Facebook
       </button>
     </div>
+
+    <!-- Message Template for seller -->
+    <Teleport to="body">
+      <div
+        v-if="showMessageTemplate"
+        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[99999]"
+        @click.self="closeTemplateMessage"
+        style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; margin: 0"
+        data-debug="template-modal"
+      >
+        <div
+          class="bg-white rounded-lg shadow-2xl w-full max-w-md h-[70vh] flex flex-col mx-4 my-4"
+          @click.stop
+        >
+          <!-- Modal Header -->
+          <div
+            class="flex justify-between items-center p-4 border-b flex-shrink-0"
+          >
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+              <Icon icon="mdi:message-text-outline" width="20" height="20" />
+              Message Templates
+            </h3>
+            <button
+              @click="closeTemplateMessage"
+              class="text-gray-500 hover:text-gray-800 text-xl p-1 rounded hover:bg-gray-100"
+            >
+              ✕
+            </button>
+          </div>
+
+          <!-- Modal Body - Template List -->
+          <div class="flex-1 overflow-y-scroll p-4">
+            <div class="space-y-3">
+              <div
+                v-for="template in messageTemplates"
+                :key="template.id"
+                class="template-item"
+                @click="selectTemplate(template)"
+              >
+                <div class="template-header">
+                  <h4 class="template-title">{{ template.title }}</h4>
+                  <span class="template-category">{{ template.category }}</span>
+                </div>
+                <p class="template-preview">{{ template.message }}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modal Footer -->
+          <div class="p-4 border-t bg-gray-50 flex-shrink-0">
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-gray-600">
+                {{ messageTemplates.length }} templates available
+              </span>
+              <button
+                @click="closeTemplateMessage"
+                class="px-4 py-2 text-sm bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
 import { Icon } from "@iconify/vue";
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, Teleport, nextTick } from "vue";
 
 const props = defineProps({
   buyer: { type: Object, required: true },
@@ -365,9 +534,89 @@ defineEmits(["contact"]);
 
 // Modal state for showing all messages
 const showAllMessages = ref(false);
+const showMessageTemplate = ref(false);
 
 // Message input state
 const newMessage = ref("");
+const messageTextarea = ref(null);
+
+// Message templates data
+const messageTemplates = ref([
+  {
+    id: 1,
+    title: "Greeting",
+    category: "Welcome",
+    message:
+      "Hello! Thank you for your interest in our products. How can I help you today?",
+  },
+  {
+    id: 2,
+    title: "Product Information",
+    category: "Sales",
+    message:
+      "I'd be happy to provide more details about this product. What specific information would you like to know?",
+  },
+  {
+    id: 3,
+    title: "Inquire Product Information",
+    category: "Info",
+    message: "Hello, Can I Confirm what product you prefer?",
+  },
+  {
+    id: 4,
+    title: "Inquire Location Information",
+    category: "Info",
+    message: "Hello, Can you provide us the location?",
+  },
+  {
+    id: 5,
+    title: "Inquire PhoneNumber Information",
+    category: "Info",
+    message: "Hello, Can you provide me your phone number?",
+  },
+  {
+    id: 6,
+    title: "Price Inquiry",
+    category: "Sales",
+    message:
+      "Thank you for your inquiry! The current price for this item is [PRICE]. Would you like to know about any special offers?",
+  },
+  {
+    id: 7,
+    title: "Availability Check",
+    category: "Inventory",
+    message:
+      "Let me check the availability for you. This item is currently in stock and ready for immediate shipping.",
+  },
+  {
+    id: 8,
+    title: "Shipping Information",
+    category: "Logistics",
+    message:
+      "We offer free shipping for orders over $20. The prices vary base on the location.",
+  },
+  {
+    id: 9,
+    title: "Payment Options",
+    category: "Sales",
+    message:
+      "We accept various payment methods including Cash, and bank transfers. Which would you prefer?",
+  },
+  {
+    id: 10,
+    title: "Thank You",
+    category: "Support",
+    message:
+      "Thank you for choosing us! If you have any questions or need assistance, please don't hesitate to ask.",
+  },
+  {
+    id: 11,
+    title: "Follow Up",
+    category: "Support",
+    message:
+      "Hi! I wanted to follow up on your recent inquiry. Do you need any additional information to help with your decision?",
+  },
+]);
 
 // Use the buyers composable for formatting and utilities
 const { formatTimestamp, getIntentColor, getIntentIcon } = useBuyers();
@@ -443,7 +692,59 @@ function sendMessage() {
     // For demo purposes, you could add to buyer.messages
     // buyer.messages.push(newMessage.value);
     newMessage.value = "";
+    // Reset textarea height
+    nextTick(() => {
+      if (messageTextarea.value) {
+        messageTextarea.value.style.height = "auto";
+      }
+    });
   }
+}
+
+function addNewLine(event) {
+  // Allow shift+enter to add new line without sending
+  event.preventDefault();
+  const textarea = event.target;
+  const start = textarea.selectionStart;
+  const end = textarea.selectionEnd;
+  newMessage.value =
+    newMessage.value.substring(0, start) +
+    "\n" +
+    newMessage.value.substring(end);
+  nextTick(() => {
+    textarea.selectionStart = textarea.selectionEnd = start + 1;
+    adjustTextareaHeight();
+  });
+}
+
+function adjustTextareaHeight() {
+  if (messageTextarea.value) {
+    messageTextarea.value.style.height = "auto";
+    messageTextarea.value.style.height =
+      Math.min(messageTextarea.value.scrollHeight, 120) + "px";
+  }
+}
+
+// Add information functions
+function addProduct() {
+  // In a real app, this would open a modal or form to add product info
+  console.log("Add product information for:", props.buyer.buyerName);
+  // You could emit an event to parent component
+  // $emit('add-product', props.buyer);
+}
+
+function addLocation() {
+  // In a real app, this would open a modal or form to add location info
+  console.log("Add location information for:", props.buyer.buyerName);
+  // You could emit an event to parent component
+  // $emit('add-location', props.buyer);
+}
+
+function addPhone() {
+  // In a real app, this would open a modal or form to add phone info
+  console.log("Add phone information for:", props.buyer.buyerName);
+  // You could emit an event to parent component
+  // $emit('add-phone', props.buyer);
 }
 
 function formatMessageTime(index) {
@@ -470,10 +771,34 @@ function openModal() {
   document.body.style.overflow = "hidden";
 }
 
+function openTemplateMessage() {
+  console.log("Opening template message modal");
+  showMessageTemplate.value = true;
+  document.body.style.overflow = "hidden";
+  console.log("showMessageTemplate value:", showMessageTemplate.value);
+}
+
+function closeTemplateMessage() {
+  showMessageTemplate.value = false;
+  document.body.style.overflow = "";
+}
+
+function selectTemplate(template) {
+  // Set the selected template message to the input field
+  newMessage.value = template.message;
+  // Close the template modal
+  closeTemplateMessage();
+  console.log("Selected template:", template.title);
+}
+
 // Handle escape key
 function handleEscapeKey(event) {
-  if (event.key === "Escape" && showAllMessages.value) {
-    closeModal();
+  if (event.key === "Escape") {
+    if (showAllMessages.value) {
+      closeModal();
+    } else if (showMessageTemplate.value) {
+      closeTemplateMessage();
+    }
   }
 }
 
@@ -667,6 +992,34 @@ onUnmounted(() => {
   margin-left: 8px;
 }
 
+.add-info-btn {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background-color: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+.add-info-btn:hover {
+  background-color: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+}
+
+.add-info-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 2px rgba(59, 130, 246, 0.3);
+}
+
 /* .messages-container {
   margin-bottom: 16px;
 } */
@@ -701,10 +1054,19 @@ onUnmounted(() => {
 }
 
 .message-text {
-  font-size: 14px;
-  color: #374151;
+  font-size: 11px;
   line-height: 1.5;
   margin: 0 0 8px 0;
+}
+
+/* Text color for seller messages (white text on blue background) */
+.message-bubble-wrapper.is-own-message .message-text {
+  color: white;
+}
+
+/* Text color for buyer's messages (black text on gray background) */
+.message-bubble-wrapper:not(.is-own-message) .message-text {
+  color: #1f2937;
 }
 
 .message-item {
@@ -746,7 +1108,7 @@ onUnmounted(() => {
 }
 
 .message-bubble-wrapper.is-own-message .message-bubble {
-  background-color: #3b82f6;
+  background-color: #2972e9;
   color: white;
   margin-left: 40px;
 }
@@ -824,6 +1186,7 @@ onUnmounted(() => {
   transition: border-color 0.2s ease;
   width: 100%;
   box-sizing: border-box;
+  min-height: 40px;
 }
 
 .input-container:focus-within {
@@ -848,6 +1211,14 @@ onUnmounted(() => {
   padding: 8px 0;
   color: #1f2937;
   min-width: 0;
+  resize: none;
+  font-family: inherit;
+  line-height: 1.4;
+  min-height: 20px;
+  max-height: 120px;
+  overflow-y: auto;
+  word-wrap: break-word;
+  white-space: pre-wrap;
 }
 
 .message-input::placeholder {
@@ -859,10 +1230,10 @@ onUnmounted(() => {
   color: white !important;
   border: none !important;
   border-radius: 50% !important;
-  width: 26px !important;
-  height: 26px !important;
-  min-width: 30px !important;
-  min-height: 30px !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -882,6 +1253,32 @@ onUnmounted(() => {
   background-color: #9ca3af !important;
   cursor: not-allowed !important;
   transform: none !important;
+}
+
+.template-button {
+  /* background-color: #6b7280 !important; */
+  background-color: #366fe0 !important;
+  color: white !important;
+  border: none !important;
+  border-radius: 50% !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  flex-shrink: 0 !important;
+  z-index: 10;
+  position: relative;
+  margin-right: 4px;
+}
+
+.template-button:hover {
+  background-color: #4b5563 !important;
+  transform: scale(1.05) !important;
 }
 
 .messages-scroll-container::-webkit-scrollbar {
@@ -1048,7 +1445,144 @@ onUnmounted(() => {
   background: #a8a8a8;
 }
 
-/* Message item modal styling */
+/* Modal Message Chat Styling */
+.message-bubble-wrapper-modal {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: flex-start;
+}
+
+.message-bubble-wrapper-modal.is-own-message-modal {
+  justify-content: flex-end;
+}
+
+.message-bubble-wrapper-modal.is-own-message-modal .message-bubble-modal {
+  background-color: #2972e9;
+  color: white;
+  margin-left: 60px;
+}
+
+.message-bubble-wrapper-modal:not(.is-own-message-modal) .message-bubble-modal {
+  background-color: #f1f5f9;
+  color: #1f2937;
+  margin-right: 60px;
+}
+
+.message-bubble-modal {
+  max-width: 75%;
+  border-radius: 18px;
+  padding: 14px 18px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.message-header-modal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.message-avatar-modal {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.message-info-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.message-sender-modal {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.message-timestamp-modal {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.message-content-modal {
+  margin-top: 4px;
+}
+
+.message-text-modal {
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Text color for your messages in modal (white text on blue background) */
+.message-bubble-wrapper-modal.is-own-message-modal .message-text-modal {
+  color: white;
+}
+
+/* Text color for buyer's messages in modal (black text on gray background) */
+.message-bubble-wrapper-modal:not(.is-own-message-modal) .message-text-modal {
+  color: #1f2937;
+}
+
+/* Message Template Modal Styling */
+.template-item {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.template-item:hover {
+  background-color: #f1f5f9;
+  border-color: #3b82f6;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.1);
+}
+
+.template-header {
+  display: flex;
+  justify-content: between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.template-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 0;
+  flex: 1;
+}
+
+.template-category {
+  font-size: 10px;
+  font-weight: 500;
+  background-color: #dbeafe;
+  color: #1e40af;
+  padding: 2px 6px;
+  border-radius: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.template-preview {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.4;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Legacy modal styling (keeping for fallbacks) */
 .message-item-modal {
   margin-bottom: 12px;
 }
