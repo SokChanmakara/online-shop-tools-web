@@ -70,7 +70,7 @@
           <!-- Case 2: 1 image -->
           <div
             v-else-if="previews_images.length === 1"
-            class="w-full flex items-center justify-center relative"
+            class="inline-block relative"
           >
             <!-- Image preview -->
             <img
@@ -78,22 +78,25 @@
               :src="previews_images[0]"
               @click="openModal(0)"
               alt="post image"
-              class="w-full h-128 rounded-lg shadow cursor-pointer"
+              class="w-20 h-20 rounded-lg shadow cursor-pointer object-cover"
             />
+
             <!-- Video preview -->
             <video
               v-else-if="fileTypes[0] === 'video'"
               :src="previews_images[0]"
               @click="openModal(0)"
-              class="w-full h-128 rounded-lg shadow cursor-pointer"
+              class="w-64 h-40 rounded-lg shadow cursor-pointer object-cover"
               controls
               preload="metadata"
             >
               Your browser does not support the video tag.
             </video>
+
+            <!-- Remove button -->
             <button
               @click="removeMedia(0)"
-              class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
+              class="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-600 shadow"
             >
               ×
             </button>
@@ -219,16 +222,33 @@
         <div class="flex justify-between">
           <!-- Left: Parent + child checkboxes -->
           <div class="flex flex-col gap-2">
-            <!-- Parent Checkbox -->
-            <label class="flex items-center gap-2 font-medium">
-              <input
-                type="checkbox"
-                :checked="allSelected"
-                :indeterminate.prop="isIndeterminate"
-                @change="toggleAllFacebookPages"
-              />
-              Facebook
-            </label>
+            <!-- Parent Checkbox with Refresh Button -->
+            <div class="flex items-center gap-2">
+              <label class="flex items-center gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  :checked="allSelected"
+                  :indeterminate.prop="isIndeterminate"
+                  @change="toggleAllFacebookPages"
+                />
+                Facebook
+                <span
+                  v-if="selectedPages.length > 0"
+                  class="text-sm text-blue-600"
+                >
+                  ({{ selectedPages.length }} selected)
+                </span>
+              </label>
+              <!-- <button
+                @click="refreshPages"
+                :disabled="isLoading"
+                class="text-blue-500 hover:text-blue-700 disabled:text-gray-400 text-sm underline"
+                type="button"
+                title="Refresh pages"
+              >
+                {{ isLoading ? "Refreshing..." : "Refresh" }}
+              </button> -->
+            </div>
 
             <!-- Child Pages -->
             <div class="ml-6 flex flex-col gap-1">
@@ -263,6 +283,14 @@
               >
                 No pages available
               </div>
+
+              <!-- Cache status (for debugging - can be removed in production) -->
+              <!-- <div
+                v-if="pages.length > 0 && !isLoading"
+                class="text-xs text-gray-400 mt-1"
+              >
+                {{ getCacheStatusText() }}
+              </div> -->
             </div>
 
             <!-- Optional static checkboxes for other platforms -->
@@ -286,7 +314,10 @@
           @click="postToSelectedPages"
           :disabled="isPosting"
         >
-          {{ isPosting ? "Posting..." : "Post" }}
+          <span v-if="isPosting"> Posting... </span>
+          <span v-else-if="selectedPages.length === 0"> Post </span>
+          <span v-else-if="selectedPages.length === 1"> Post to 1 page </span>
+          <span v-else> Post to {{ selectedPages.length }} pages </span>
         </button>
       </div>
 
@@ -295,16 +326,47 @@
         v-if="lastPostResult"
         class="mt-4 p-4 bg-green-100 border border-green-400 rounded-lg"
       >
-        <p class="text-green-800">
-          Successfully posted to Facebook!
+        <div class="text-green-800">
+          <p class="font-semibold mb-2">
+            Successfully posted to {{ lastPostResult.totalPosts || 1 }}
+            {{ lastPostResult.totalPosts === 1 ? "page" : "pages" }}!
+          </p>
+
+          <!-- Show links for all posted pages -->
+          <div
+            v-if="
+              lastPostResult.allResults && lastPostResult.allResults.length > 0
+            "
+            class="space-y-1"
+          >
+            <div
+              v-for="(result, index) in lastPostResult.allResults"
+              :key="index"
+              class="flex items-center gap-2"
+            >
+              <span class="text-sm font-medium"
+                >{{ result.pageName || `Page ${index + 1}` }}:</span
+              >
+              <a
+                :href="`https://www.facebook.com/${result.id}`"
+                target="_blank"
+                class="text-blue-600 hover:underline text-sm"
+              >
+                View Post
+              </a>
+            </div>
+          </div>
+
+          <!-- Fallback for single post -->
           <a
+            v-else
             :href="`https://www.facebook.com/${lastPostResult.id}`"
             target="_blank"
-            class="text-blue-600 hover:underline ml-2"
+            class="text-blue-600 hover:underline"
           >
             View Post
           </a>
-        </p>
+        </div>
       </div>
 
       <PopupMessage
@@ -326,6 +388,7 @@
       <div class="p-4 bg-white rounded-lg shadow">
         <!-- User Info -->
         <div class="flex items-center space-x-2">
+          <!-- Show first selected page's image or default icon -->
           <img
             v-if="selectedPage"
             :src="`https://graph.facebook.com/${selectedPage.id}/picture?type=small`"
@@ -340,9 +403,23 @@
           />
 
           <div>
+            <!-- Show selected pages info -->
             <p class="font-semibold">
-              {{ selectedPage?.name || "Select a page to post" }}
+              <span v-if="selectedPages.length === 0">
+                Select pages to post to
+              </span>
+              <span v-else-if="selectedPages.length === 1">
+                {{ selectedPage?.name }}
+              </span>
+              <span v-else> {{ selectedPages.length }} pages selected </span>
             </p>
+
+            <!-- Show list of selected page names -->
+            <div v-if="selectedPages.length > 1" class="text-sm text-gray-600">
+              <div class="max-w-80">
+                {{ selectedPagesNames.join(", ") }}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -596,6 +673,13 @@ const selectedPage = computed(() => {
   return null;
 });
 
+// Computed property to get names of all selected pages
+const selectedPagesNames = computed(() => {
+  return selectedPages.value
+    .map((pageId) => pages.value.find((p) => p.id === pageId)?.name)
+    .filter((name) => name); // Remove any undefined names
+});
+
 const handleImageError = (event) => {
   event.target.style.display = "none";
 };
@@ -613,6 +697,33 @@ function toggleAllFacebookPages() {
     selectedPages.value = [];
   } else {
     selectedPages.value = pages.value.map((page) => page.id);
+  }
+}
+
+// Refresh pages (force API call)
+async function refreshPages() {
+  await loadPages(true); // Force refresh from API
+}
+
+// Get cache status text for display
+function getCacheStatusText() {
+  if (typeof window === "undefined") return "";
+
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (!cached) return "Fetched from API";
+
+    const { timestamp } = JSON.parse(cached);
+    const age = Date.now() - timestamp;
+    const remaining = CACHE_EXPIRY - age;
+
+    if (remaining <= 0) return "Cache expired";
+
+    const minutes = Math.floor(remaining / (60 * 1000));
+    const seconds = Math.floor((remaining % (60 * 1000)) / 1000);
+    return `Cached (expires in ${minutes}m ${seconds}s)`;
+  } catch (err) {
+    return "Cache error";
   }
 }
 
@@ -652,6 +763,8 @@ async function postToSelectedPages() {
 
     // Process each selected page
     let successfulPosts = [];
+    let failedPosts = [];
+
     for (const page of selectedPagesData) {
       try {
         let postResult;
@@ -694,28 +807,61 @@ async function postToSelectedPages() {
         }
 
         if (postResult && postResult.id) {
-          successfulPosts.push(postResult);
+          successfulPosts.push({
+            ...postResult,
+            pageName: page.name,
+            pageId: page.id,
+          });
         }
         console.log(`Successfully posted to ${page.name}:`, postResult);
       } catch (pageError) {
         console.error(`Failed to post to ${page.name}:`, pageError);
-        showPopup(`Failed to post to ${page.name}: ${pageError.message}`);
+        failedPosts.push({
+          pageName: page.name,
+          error: pageError.message,
+        });
       }
     }
 
-    // Store the first successful post result for the success message
+    // Handle results
     if (successfulPosts.length > 0) {
-      lastPostResult.value = successfulPosts[0];
+      lastPostResult.value = {
+        ...successfulPosts[0],
+        totalPosts: successfulPosts.length,
+        allResults: successfulPosts,
+      };
     }
 
-    // Clear form after successful posting
-    postMessage.value = "";
-    selectedFiles.value = [];
-    previews_images.value = [];
-    fileTypes.value = [];
-    selectedPages.value = [];
+    // Show appropriate messages
+    if (successfulPosts.length > 0 && failedPosts.length === 0) {
+      // All succeeded
+      const successMessage =
+        successfulPosts.length === 1
+          ? "Post published successfully!"
+          : `Posts published successfully to all ${successfulPosts.length} pages!`;
+      showPopup(successMessage, "Success");
+    } else if (successfulPosts.length > 0 && failedPosts.length > 0) {
+      // Some succeeded, some failed
+      const message = `Posts published to ${successfulPosts.length} pages. ${
+        failedPosts.length
+      } failed: ${failedPosts.map((f) => f.pageName).join(", ")}`;
+      showPopup(message, "Partial Success");
+    } else if (failedPosts.length > 0) {
+      // All failed
+      const message = `Failed to post to all pages: ${failedPosts
+        .map((f) => `${f.pageName} (${f.error})`)
+        .join(", ")}`;
+      showPopup(message, "Error");
+    }
 
-    showPopup("Posts have been published successfully!", "Success");
+    // Clear form after posting (only if at least one succeeded)
+    if (successfulPosts.length > 0) {
+      postMessage.value = "";
+      selectedFiles.value = [];
+      previews_images.value = [];
+      fileTypes.value = [];
+      selectedPages.value = [];
+    }
   } catch (err) {
     console.error("Error posting to pages:", err);
     showPopup(`Error posting: ${err.message}`);
@@ -724,22 +870,96 @@ async function postToSelectedPages() {
   }
 }
 
-// Load Facebook pages
-async function loadPages() {
+// Cache configuration
+const CACHE_KEY = "facebook_pages_cache";
+const CACHE_EXPIRY = 30 * 60 * 1000; // 30 minutes in milliseconds
+
+// Check if cached data is still valid
+function isCacheValid(timestamp) {
+  return Date.now() - timestamp < CACHE_EXPIRY;
+}
+
+// Get pages from cache
+function getCachedPages() {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (!cached) return null;
+
+    const { pages: cachedPages, timestamp } = JSON.parse(cached);
+
+    if (isCacheValid(timestamp)) {
+      return cachedPages;
+    } else {
+      // Cache expired, remove it
+      localStorage.removeItem(CACHE_KEY);
+      return null;
+    }
+  } catch (err) {
+    console.error("Error reading cache:", err);
+    localStorage.removeItem(CACHE_KEY);
+    return null;
+  }
+}
+
+// Save pages to cache
+function setCachedPages(pagesData) {
+  if (typeof window === "undefined") return;
+
+  try {
+    const cacheData = {
+      pages: pagesData,
+      timestamp: Date.now(),
+    };
+    localStorage.setItem(CACHE_KEY, JSON.stringify(cacheData));
+  } catch (err) {
+    console.error("Error saving to cache:", err);
+  }
+}
+
+// Clear pages cache (useful for logout or manual refresh)
+function clearPagesCache() {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(CACHE_KEY);
+}
+
+// Load Facebook pages with caching
+async function loadPages(forceRefresh = false) {
   // Skip during SSR
   if (typeof window === "undefined") return;
+
   try {
     isLoading.value = true;
     error.value = null;
 
+    // Check cache first (unless forced refresh)
+    if (!forceRefresh) {
+      const cachedPages = getCachedPages();
+      if (cachedPages) {
+        pages.value = cachedPages;
+        console.log("Loaded pages from cache:", pages.value);
+        isLoading.value = false;
+        return;
+      }
+    }
+
+    // Cache miss or forced refresh - fetch from API
     const token = FacebookAuthService.getToken();
     if (!token) {
+      // Clear cache if no token (user logged out)
+      clearPagesCache();
       throw new Error("No Facebook token found. Please login first.");
     }
 
     const response = await FacebookPostingService.getPages(token);
-    pages.value = response || [];
-    console.log("Loaded pages:", pages.value);
+    const pagesData = response || [];
+
+    // Update state and cache
+    pages.value = pagesData;
+    setCachedPages(pagesData);
+
+    console.log("Loaded pages from API:", pages.value);
   } catch (err) {
     console.error("Error loading pages:", err);
     error.value = err.message;

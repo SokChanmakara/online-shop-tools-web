@@ -88,9 +88,10 @@ export const useAuth = () => {
       isLoading.value = true
       const result = await FacebookAuthService.loginWithAuthCode(code, redirectUri)
       
-      // Get user data after successful login
-      const userData = await FacebookAuthService.getMe()
-      user.value = userData
+      // Use user data from login response instead of making another API call
+      if (result && result.user) {
+        user.value = result.user
+      }
       
       return result
     } catch (error) {

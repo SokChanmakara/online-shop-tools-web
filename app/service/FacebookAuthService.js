@@ -57,8 +57,9 @@ class FacebookAuthService {
         throw new Error('No Facebook token received from backend');
       }
 
-      // Validate response data
-      if (!data || !data.name) {
+      // Validate response data - check for user object structure
+      if (!data || !data.user || !data.user.name) {
+        console.error('Invalid response structure:', data);
         throw new Error('Invalid profile data received');
       }
 
@@ -222,6 +223,13 @@ class FacebookAuthService {
         throw new Error('NETWORK_ERROR')
         // console.error('Failed to get user data:', error);
       }
+      
+      // Handle specific cases for better user experience
+      if (error.message && error.message.includes('User not found in our database')) {
+        console.error('Database user lookup failed - possible first login timing issue');
+        throw new Error('FIRST_LOGIN_TIMING_ERROR');
+      }
+      
       throw error;
     }
   }
