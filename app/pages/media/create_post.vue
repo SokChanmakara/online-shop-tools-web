@@ -385,162 +385,201 @@
 
     <!-- Posts Section -->
     <div class="flex-1 overflow-auto p-4 bg-white mb-4">
-      <div class="p-4 bg-white rounded-lg shadow">
-        <!-- User Info -->
-        <div class="flex items-center space-x-2">
-          <!-- Show first selected page's image or default icon -->
-          <img
-            v-if="selectedPage"
-            :src="`https://graph.facebook.com/${selectedPage.id}/picture?type=small`"
-            :alt="selectedPage.name"
-            class="w-10 h-10 rounded-full object-cover"
-            @error="handleImageError"
-          />
-          <Icon
-            v-else
-            name="line-md:account-alert"
-            class="w-8 h-8 text-gray-400"
-          />
+      <!-- Preview Header -->
+      <div class="mb-4 text-center">
+        <h3 class="text-lg font-semibold text-gray-800">
+          Post Preview
+          <span v-if="selectedPages.length > 0" class="text-blue-600">
+            ({{ selectedPages.length }}
+            {{ selectedPages.length === 1 ? "page" : "pages" }})
+          </span>
+        </h3>
+      </div>
 
-          <div>
-            <!-- Show selected pages info -->
-            <p class="font-semibold">
-              <span v-if="selectedPages.length === 0">
-                Select pages to post to
-              </span>
-              <span v-else-if="selectedPages.length === 1">
-                {{ selectedPage?.name }}
-              </span>
-              <span v-else> {{ selectedPages.length }} pages selected </span>
-            </p>
+      <!-- No pages selected message -->
+      <div v-if="selectedPages.length === 0" class="text-center py-8">
+        <Icon
+          name="line-md:account-alert"
+          class="w-16 h-16 text-gray-400 mx-auto mb-4"
+        />
+        <p class="text-gray-500 text-lg">No Pages Selected Yet</p>
+      </div>
 
-            <!-- Show list of selected page names -->
-            <div v-if="selectedPages.length > 1" class="text-sm text-gray-600">
-              <div class="max-w-80">
-                {{ selectedPagesNames.join(", ") }}
-              </div>
+      <!-- Multiple page previews -->
+      <div v-else class="space-y-6 relative">
+        <div
+          v-for="(pageId, index) in selectedPages"
+          :key="pageId"
+          class="p-4 bg-white rounded-lg shadow border-l-4 border-blue-500 relative"
+        >
+          <!-- Page counter badge -->
+          <div
+            class="absolute top-2 right-2 bg-blue-500 text-white text-xs px-2 py-1 rounded-full"
+          >
+            {{ index + 1 }} of {{ selectedPages.length }}
+          </div>
+          <!-- Page Header -->
+          <div
+            class="flex items-center space-x-2 mb-4 pb-3 border-b border-gray-200"
+          >
+            <img
+              :src="`https://graph.facebook.com/${pageId}/picture?type=small`"
+              :alt="getPageName(pageId)"
+              class="w-10 h-10 rounded-full object-cover"
+              @error="handleImageError"
+            />
+            <div>
+              <p class="font-semibold text-gray-900">
+                {{ getPageName(pageId) }}
+              </p>
+              <p class="text-xs text-gray-500">Facebook Page</p>
             </div>
           </div>
-        </div>
 
-        <!-- Post text -->
-        <div class="my-4">
-          <p class="whitespace-pre-wrap">{{ postMessage }}</p>
-        </div>
+          <!-- Post Content Preview -->
+          <!-- Post text -->
+          <div class="my-4" v-if="postMessage.trim()">
+            <p class="whitespace-pre-wrap text-gray-800">{{ postMessage }}</p>
+          </div>
 
-        <!-- Post Images -->
-        <div class="mb-4">
-          <!-- Case 1: exactly 2 images -->
-          <div v-if="previews_images.length === 2" class="w-full flex gap-2">
-            <div v-for="(media, i) in previews_images" :key="i" class="w-1/2">
+          <!-- Empty state when no content -->
+          <div
+            v-if="!postMessage.trim() && previews_images.length === 0"
+            class="my-4 p-4 border-2 border-dashed border-gray-300 rounded-lg text-center"
+          >
+            <p class="text-gray-500 text-sm">
+              Add text or media to see preview
+            </p>
+          </div>
+
+          <!-- Post Images -->
+          <div class="mb-4" v-if="previews_images.length > 0">
+            <!-- Case 1: exactly 2 images -->
+            <div v-if="previews_images.length === 2" class="w-full flex gap-2">
+              <div v-for="(media, i) in previews_images" :key="i" class="w-1/2">
+                <!-- Image preview -->
+                <img
+                  v-if="fileTypes[i] === 'image'"
+                  :src="media"
+                  @click="openModal(i)"
+                  alt="post image"
+                  class="w-full h-32 object-cover rounded-lg shadow cursor-pointer"
+                />
+                <!-- Video preview -->
+                <video
+                  v-else-if="fileTypes[i] === 'video'"
+                  :src="media"
+                  @click="openModal(i)"
+                  class="w-full h-32 object-cover rounded-lg shadow cursor-pointer"
+                  controls
+                  preload="metadata"
+                >
+                  Your browser does not support the video tag.
+                </video>
+              </div>
+            </div>
+
+            <!-- Case 2: 1 image -->
+            <div
+              v-else-if="previews_images.length === 1"
+              class="w-full flex items-center justify-center"
+            >
               <!-- Image preview -->
               <img
-                v-if="fileTypes[i] === 'image'"
-                :src="media"
-                @click="openModal(i)"
+                v-if="fileTypes[0] === 'image'"
+                :src="previews_images[0]"
+                @click="openModal(0)"
                 alt="post image"
-                class="w-full h-128 object-cover rounded-lg shadow cursor-pointer"
+                class="w-full h-40 rounded-lg shadow cursor-pointer object-cover"
               />
               <!-- Video preview -->
               <video
-                v-else-if="fileTypes[i] === 'video'"
-                :src="media"
-                @click="openModal(i)"
-                class="w-full h-128 object-cover rounded-lg shadow cursor-pointer"
+                v-else-if="fileTypes[0] === 'video'"
+                :src="previews_images[0]"
+                @click="openModal(0)"
+                class="w-full h-40 rounded-lg shadow cursor-pointer"
                 controls
                 preload="metadata"
               >
                 Your browser does not support the video tag.
               </video>
             </div>
-          </div>
 
-          <!-- Case 2: 1 image -->
-          <div
-            v-else-if="previews_images.length === 1"
-            class="w-full flex items-center justify-center"
-          >
-            <!-- Image preview -->
-            <img
-              v-if="fileTypes[0] === 'image'"
-              :src="previews_images[0]"
-              @click="openModal(0)"
-              alt="post image"
-              class="w-full h-128 rounded-lg shadow cursor-pointer"
-            />
-            <!-- Video preview -->
-            <video
-              v-else-if="fileTypes[0] === 'video'"
-              :src="previews_images[0]"
-              @click="openModal(0)"
-              class="w-full h-128 rounded-lg shadow cursor-pointer"
-              controls
-              preload="metadata"
-            >
-              Your browser does not support the video tag.
-            </video>
-          </div>
-
-          <!-- Case 3: > 2 images -->
-          <div v-else class="w-full flex flex-col items-start gap-4">
-            <!-- First image large -->
-            <!-- <img
-              :src="previews_images[0]"
-              alt="main post image"
-              class="w-full h-128 rounded-lg shadow cursor-pointer object-cover"
-              @click="openModal(0)"
-            /> -->
-
-            <!-- Remaining images -->
-            <div
-              class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 w-full mx-auto"
-            >
-              <div
-                v-for="(media, i) in previews_images.slice(1, 5)"
-                :key="i"
-                class="relative"
-              >
-                <!-- Image preview -->
-                <img
-                  v-if="fileTypes[i + 1] === 'image'"
-                  :src="media"
-                  alt="post image"
-                  class="w-full h-40 object-cover rounded-lg shadow cursor-pointer"
-                  @click="openModal(i + 1)"
-                />
-                <!-- Video preview -->
-                <video
-                  v-else-if="fileTypes[i + 1] === 'video'"
-                  :src="media"
-                  class="w-full h-40 object-cover rounded-lg shadow cursor-pointer"
-                  @click="openModal(i + 1)"
-                  preload="metadata"
-                  muted
-                >
-                  Your browser does not support the video tag.
-                </video>
-
-                <!-- Video play icon overlay for videos in grid -->
+            <!-- Case 3: > 2 images -->
+            <div v-else class="w-full flex flex-col items-start gap-4">
+              <!-- Grid of images -->
+              <div class="grid grid-cols-2 md:grid-cols-3 gap-2 w-full">
                 <div
-                  v-if="fileTypes[i + 1] === 'video'"
-                  class="absolute inset-0 flex items-center justify-center pointer-events-none"
+                  v-for="(media, i) in previews_images.slice(0, 6)"
+                  :key="i"
+                  class="relative"
                 >
-                  <div class="bg-black bg-opacity-50 rounded-full p-2">
-                    <Icon name="majesticons:play" class="w-6 h-6 text-white" />
+                  <!-- Image preview -->
+                  <img
+                    v-if="fileTypes[i] === 'image'"
+                    :src="media"
+                    alt="post image"
+                    class="w-full h-24 object-cover rounded-lg shadow cursor-pointer"
+                    @click="openModal(i)"
+                  />
+                  <!-- Video preview -->
+                  <video
+                    v-else-if="fileTypes[i] === 'video'"
+                    :src="media"
+                    class="w-full h-24 object-cover rounded-lg shadow cursor-pointer"
+                    @click="openModal(i)"
+                    preload="metadata"
+                    muted
+                  >
+                    Your browser does not support the video tag.
+                  </video>
+
+                  <!-- Video play icon overlay for videos -->
+                  <div
+                    v-if="fileTypes[i] === 'video'"
+                    class="absolute inset-0 flex items-center justify-center pointer-events-none"
+                  >
+                    <div class="bg-black bg-opacity-50 rounded-full p-1">
+                      <Icon
+                        name="majesticons:play"
+                        class="w-4 h-4 text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <!-- Overlay if more remain -->
+                  <div
+                    v-if="i === 5 && previews_images.length > 6"
+                    class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-lg cursor-pointer"
+                    @click="openModal(i)"
+                  >
+                    <span class="text-white text-sm font-semibold">
+                      +{{ previews_images.length - 6 }}
+                    </span>
                   </div>
                 </div>
-
-                <!-- Overlay if more remain -->
-                <div
-                  v-if="i === 3 && previews_images.length > 5"
-                  class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-lg cursor-pointer"
-                  @click="openModal(i + 1)"
-                >
-                  <span class="text-white text-lg font-semibold">
-                    +{{ previews_images.length - 5 }}
-                  </span>
-                </div>
               </div>
+            </div>
+          </div>
+
+          <!-- Post footer -->
+          <div
+            class="flex items-center justify-between mt-3 pt-3 border-t border-gray-200"
+          >
+            <div class="text-xs text-gray-500">Add to your post</div>
+            <div class="text-xs text-gray-400">
+              <Icon
+                name="material-symbols-light:photo-library-rounded"
+                class="text-green-500 w-6 h-6"
+              />
+              <Icon
+                name="material-symbols-light:videocam"
+                class="text-blue-500 w-6 h-6"
+              />
+              <Icon
+                name="ic:outline-emoji-emotions"
+                class="text-orange-500 w-6 h-6"
+              />
             </div>
           </div>
         </div>
@@ -683,6 +722,12 @@ const selectedPagesNames = computed(() => {
 const handleImageError = (event) => {
   event.target.style.display = "none";
 };
+
+// Helper function to get page name by ID
+function getPageName(pageId) {
+  const page = pages.value.find((p) => p.id === pageId);
+  return page ? page.name : `Page ${pageId}`;
+}
 
 const isIndeterminate = computed(() => {
   return (

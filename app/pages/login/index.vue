@@ -153,16 +153,16 @@ onMounted(async () => {
         <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
           Sign in to your account
         </h2>
-        <p class="mt-2 text-center text-sm text-gray-600">
+        <!-- <p class="mt-2 text-center text-sm text-gray-600">
           Welcome back! Please sign in to continue.
-        </p>
+        </p> -->
       </div>
 
       <div class="mt-8 space-y-6" v-if="!isLoggedIn">
         <div class="space-y-4">
        
           <!-- Email/Password Form (placeholder) -->
-          <form class="space-y-4" @submit.prevent="handleEmailLogin">
+          <!-- <form class="space-y-4" @submit.prevent="handleEmailLogin">
             <div>
               <label for="email" class="sr-only">Email address</label>
               <input
@@ -196,12 +196,12 @@ onMounted(async () => {
             >
               Sign in
             </button>
-          </form>
+          </form> -->
         </div>
       </div>
 
       <!-- Logged in state -->
-      <div v-else class="text-center space-y-4">
+      <!-- <div v-else class="text-center space-y-4">
         <div class="flex items-center justify-center space-x-4">
           <img
             v-if="user?.picture"
@@ -231,7 +231,7 @@ onMounted(async () => {
             Sign out
           </button>
         </div>
-      </div>
+      </div> -->
 
       <!-- Error message -->
       <div
@@ -250,9 +250,9 @@ onMounted(async () => {
         <div class="absolute inset-0 flex items-center">
           <div class="w-full border-t border-gray-300" />
         </div>
-        <div class="relative flex justify-center text-sm">
+        <!-- <div class="relative flex justify-center text-sm">
           <span class="px-2 bg-gray-50 text-gray-500">Or continue with</span>
-        </div>
+        </div> -->
       </div>
       <div class="flex justify-center items-center w-full">
         <button
