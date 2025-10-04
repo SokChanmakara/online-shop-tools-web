@@ -294,12 +294,12 @@
             </div>
 
             <!-- Optional static checkboxes for other platforms -->
-            <MediaSocialCheckbox icon="uil:telegram" title="Telegram" />
-            <MediaSocialCheckbox icon="uil:instagram" title="Instagram" />
-            <MediaSocialCheckbox icon="uil:youtube" title="Tiktok" />
             
           </div>
         </div>
+        <MediaTelegramCheckbox/>
+        <MediaSocialCheckbox icon="uil:instagram" title="Instagram" />
+        <MediaSocialCheckbox icon="uil:youtube" title="Tiktok" />
       </form>
       <div class="flex justify-center mt-10">
         <!-- Right: Post button -->
