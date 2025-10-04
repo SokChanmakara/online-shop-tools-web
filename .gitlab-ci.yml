@@ -23,6 +23,7 @@ notify_telegram:
       COMMIT_BRANCH="$CI_COMMIT_BRANCH"
 
       MESSAGE="🚀 Push to *$REPO_NAME* on branch \`$COMMIT_BRANCH\`
+         FRONTEND
       👤 Author: $COMMIT_AUTHOR
       💬 Message: $COMMIT_MESSAGE
       🔗 Repo: $REPO_URL"
