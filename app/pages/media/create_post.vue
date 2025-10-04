@@ -294,15 +294,10 @@
             </div>
 
             <!-- Optional static checkboxes for other platforms -->
-            <label class="flex items-center gap-2 font-medium">
-              <input type="checkbox" /> TikTok
-            </label>
-            <label class="flex items-center gap-2 font-medium">
-              <input type="checkbox" /> Instagram
-            </label>
-            <label class="flex items-center gap-2 font-medium">
-              <input type="checkbox" /> Telegram
-            </label>
+            <MediaSocialCheckbox icon="uil:telegram" title="Telegram" />
+            <MediaSocialCheckbox icon="uil:instagram" title="Instagram" />
+            <MediaSocialCheckbox icon="uil:youtube" title="Tiktok" />
+            
           </div>
         </div>
       </form>
