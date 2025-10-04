@@ -610,11 +610,7 @@ function attatchimage() {
 }
 
 // Facebook pages management
-const pages = ref([]);
-const selectedPages = ref([]);
-const isLoading = ref(false);
-const error = ref(null);
-// Computed property to get the selected page for preview
+const {pages, selectedPages, isLoading, error} = useFacebookPages();
 
 
 const handleImageError = (event) => {

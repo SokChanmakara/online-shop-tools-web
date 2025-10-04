@@ -189,6 +189,7 @@ function getCacheStatusText() {
                   :indeterminate.prop="isIndeterminate"
                   @change="toggleAllFacebookPages"
                 />
+                <Icon name="uil:facebook" style="color:inherit;" class="scale-125"/>
                 Facebook
                 <span
                   v-if="selectedPages.length > 0"
