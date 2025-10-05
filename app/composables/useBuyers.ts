@@ -22,6 +22,40 @@ export const useBuyers = () => {
     }
   }
 
+  // Fetch buyers with real Facebook conversations
+  const fetchBuyersWithFacebookData = async (selectedPages: any[] = []) => {
+    try {
+      console.log('📞 Fetching buyers with Facebook conversations...')
+      
+      // Import the service dynamically
+      const { default: FacebookConversationsService } = await import('~/service/FacebookConversationsService.js')
+      
+      if (selectedPages && selectedPages.length > 0) {
+        console.log(`🔄 Using ${selectedPages.length} selected Facebook pages`)
+        
+        // Get real Facebook conversations data
+        const facebookBuyers = await FacebookConversationsService.getBuyersFromFacebookPages(selectedPages)
+        
+        if (facebookBuyers.length > 0) {
+          console.log(`✅ Successfully fetched ${facebookBuyers.length} buyers from Facebook`)
+          return facebookBuyers.map((buyer: any) => ({
+            ...buyer,
+            isComplete: isCompleteInfo(buyer)
+          }))
+        }
+      }
+      
+      // Fallback to regular API if no Facebook data
+      console.log('📋 Falling back to regular buyers API')
+      return await fetchBuyers()
+      
+    } catch (error) {
+      console.error('❌ Error fetching Facebook buyers data:', error)
+      // Fallback to regular buyers if Facebook fails
+      return await fetchBuyers()
+    }
+  }
+
   // Contact buyer via WhatsApp or Facebook
   const contactBuyer = (buyer: any) => {
     // If buyer has phone number, prefer WhatsApp
@@ -143,6 +177,7 @@ export const useBuyers = () => {
 
   return {
     fetchBuyers,
+    fetchBuyersWithFacebookData,
     contactBuyer,
     formatTimestamp,
     getBuyerStats,

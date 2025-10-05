@@ -3,14 +3,15 @@
     <div class="flex justify-between items-center">
       <div class="flex flex-row items-center gap-2 justify-start">
         <img
-          :src="buyer.avatar || '/favicon.ico'"
+          :src="buyerProfilePicture"
           alt="Buyer Avatar"
           class="w-9 h-9 bg-slate-200 rounded-full object-cover"
+          @error="handleImageError"
         />
         <div class="flex flex-col items-start justify-center">
-          <p>{{ buyer.buyerName }}</p>
+          <p class="font-medium text-gray-800">{{ buyerDisplayName }}</p>
           <small class="text-slate-400">{{
-            buyer.createAt || "12-Aug-2025, 05:30 PM"
+            formatTimestamp(buyer.createAt || buyer.create_at) || "12-Aug-2025, 05:30 PM"
           }}</small>
         </div>
       </div>
@@ -198,11 +199,30 @@
 
     <!-- AI Analyse Message -->
     <div class="messages-container">
-      <div class="message-section analyzed-message">
+      <!-- <div class="message-section analyzed-message">
         <h4 class="message-title">
           <Icon icon="ic:round-android" class="text-blue-400 w-4 h-4" />
           Analyse Message
         </h4>
+      </div> -->
+       <div
+        class="message-section analyzed-message"
+        v-if="buyer.analyzedMessage"
+      >
+        <h4 class="message-title">
+          <Icon icon="mdi:brain" width="14" height="14" />
+          AI Analysis
+        </h4>
+        <p class="message-text">{{ buyer.analyzedMessage }}</p>
+        <div v-if="buyer.buyerIntent" class="intent-analysis">
+          <span class="intent-label">Intent:</span>
+          <span class="intent-value" :class="intentClass">{{
+            buyer.buyerIntent
+          }}</span>
+          <span v-if="buyer.confidence" class="confidence-badge">
+            {{ Math.round(buyer.confidence * 100) }}%
+          </span>
+        </div>
       </div>
     </div>
     <!-- Messages Section -->
@@ -247,14 +267,15 @@
                     :src="
                       index % 2 === 0
                         ? '/favicon.ico'
-                        : buyer.avatar || '/favicon.ico'
+                        : buyerProfilePicture
                     "
                     alt="Profile"
                     class="message-avatar"
+                    @error="handleImageError"
                   />
                   <div class="message-info">
                     <span class="message-sender">
-                      {{ index % 2 === 0 ? "You" : buyer.buyerName }}
+                      {{ index % 2 === 0 ? "You" : buyerDisplayName }}
                     </span>
                     <span class="message-timestamp">
                       {{ formatMessageTime(index) }}
@@ -312,7 +333,7 @@
       </div>
 
       <!-- AI Analyzed Message -->
-      <div
+      <!-- <div
         class="message-section analyzed-message"
         v-if="buyer.analyzedMessage"
       >
@@ -330,7 +351,7 @@
             {{ Math.round(buyer.confidence * 100) }}%
           </span>
         </div>
-      </div>
+      </div> -->
     </div>
 
     <!-- All Messages Modal -->
@@ -350,7 +371,7 @@
             class="flex justify-between items-center p-4 border-b flex-shrink-0"
           >
             <h3 class="text-lg font-semibold">
-              All Messages from {{ buyer.buyerName }}
+              All Messages from {{ buyerDisplayName }}
             </h3>
             <button
               @click="closeModal"
@@ -374,14 +395,15 @@
                     :src="
                       index % 2 === 0
                         ? '/favicon.ico'
-                        : buyer.avatar || '/favicon.ico'
+                        : buyerProfilePicture
                     "
                     alt="Profile"
                     class="message-avatar-modal"
+                    @error="handleImageError"
                   />
                   <div class="message-info-modal">
                     <span class="message-sender-modal">
-                      {{ index % 2 === 0 ? "You" : buyer.buyerName }}
+                      {{ index % 2 === 0 ? "You" : buyerDisplayName }}
                     </span>
                     <span class="message-timestamp-modal">
                       {{ formatMessageTime(index) }}
@@ -665,6 +687,22 @@ const username = computed(() => {
   return props.buyer.buyerName?.toLowerCase() || "unknown_user";
 });
 
+// Buyer display information - prioritize actual social media data
+const buyerDisplayName = computed(() => {
+  // Priority order: sender_name (from social message) > name (from buyer entity) > buyerName (processed) > fallback
+  return props.buyer.sender_name || 
+         props.buyer.name || 
+         props.buyer.buyerName || 
+         "Unknown User";
+});
+
+const buyerProfilePicture = computed(() => {
+  // Priority order: profile_pic (from buyer entity) > avatar (processed) > fallback
+  return props.buyer.profile_pic || 
+         props.buyer.avatar || 
+         '/favicon.ico';
+});
+
 // Status select logic
 const selectedStatus = ref("");
 const isDropdownOpen = ref(false);
@@ -682,6 +720,12 @@ function toggleDropdown() {
 function selectStatus(value, label) {
   selectedStatus.value = label;
   isDropdownOpen.value = false;
+}
+
+// Handle image loading errors
+function handleImageError(event) {
+  // Fallback to favicon if the profile picture fails to load
+  event.target.src = '/favicon.ico';
 }
 
 // Message functions
@@ -728,21 +772,21 @@ function adjustTextareaHeight() {
 // Add information functions
 function addProduct() {
   // In a real app, this would open a modal or form to add product info
-  console.log("Add product information for:", props.buyer.buyerName);
+  console.log("Add product information for:", buyerDisplayName.value);
   // You could emit an event to parent component
   // $emit('add-product', props.buyer);
 }
 
 function addLocation() {
   // In a real app, this would open a modal or form to add location info
-  console.log("Add location information for:", props.buyer.buyerName);
+  console.log("Add location information for:", buyerDisplayName.value);
   // You could emit an event to parent component
   // $emit('add-location', props.buyer);
 }
 
 function addPhone() {
   // In a real app, this would open a modal or form to add phone info
-  console.log("Add phone information for:", props.buyer.buyerName);
+  console.log("Add phone information for:", buyerDisplayName.value);
   // You could emit an event to parent component
   // $emit('add-phone', props.buyer);
 }

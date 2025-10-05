@@ -58,6 +58,18 @@ export default defineEventHandler(async (event) => {
         // Additional data from backend
         userId: buyer.user_id || buyer.userId || buyer.facebook_id || buyer.facebookId,
         facebookId: buyer.facebook_id || buyer.facebookId,
+        
+        // Profile information
+        name: buyer.name || buyer.full_name || buyer.username, // Database name field
+        profile_pic: buyer.profile_pic || buyer.profile_picture_url, // Database profile_pic field
+        avatar: buyer.profile_picture_url || buyer.avatar, // Processed avatar
+        sender_name: latestInteraction?.sender_name || buyer.name, // From social message
+        
+        // Page information
+        pageId: buyer.page_id || latestInteraction?.socialPage?.id,
+        socialPageId: buyer.social_page_id || latestInteraction?.social_page_id,
+        pageName: buyer.page_name || latestInteraction?.socialPage?.name,
+        
         profilePictureUrl: buyer.profile_picture_url,
         buyerIntent: latestAnalyzed?.buyerIntent || latestAnalyzed?.buyer_intent || '',
         confidence: latestAnalyzed?.confidence || 0,
@@ -82,6 +94,13 @@ export default defineEventHandler(async (event) => {
       id: 1,
       userId: "user-1",
       buyerName: "John Doe",
+      name: "John Doe", 
+      sender_name: "John Doe",
+      profile_pic: "https://via.placeholder.com/150/0066cc/ffffff?text=JD",
+      avatar: "https://via.placeholder.com/150/0066cc/ffffff?text=JD",
+      pageId: "page_123",
+      socialPageId: "page_123",
+      pageName: "Tech Store Official",
       productName: "iPhone 15 Pro",
       phoneNumber: "099 999 999",
       location: "Phnom Penh",
@@ -106,14 +125,21 @@ export default defineEventHandler(async (event) => {
       },
       {
       id: 2,
-      userId: "user-1",
-      buyerName: "John Doe", 
+      userId: "user-2",
+      buyerName: "Jane Smith", 
+      name: "Jane Smith",
+      sender_name: "Jane Smith",
+      profile_pic: "https://via.placeholder.com/150/ff6600/ffffff?text=JS",
+      avatar: "https://via.placeholder.com/150/ff6600/ffffff?text=JS",
+      pageId: "page_456",
+      socialPageId: "page_456",
+      pageName: "Electronics Hub",
       productName: "Samsung Galaxy S24",
       phoneNumber: "",
       location: "Siem Reap",
       message: "How much for this Samsung? Can you deliver to Siem Reap?",
       timestamp: "2025-08-24T11:15:00Z",
-      facebookId: "john.doe.123",
+      facebookId: "jane.smith.456",
       buyerIntent: "asking",
       confidence: 0.72
       },
