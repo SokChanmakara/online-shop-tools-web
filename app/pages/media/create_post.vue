@@ -220,7 +220,6 @@
         </div>
 
         <MediaFacebookCheckbox v-model:selected-pages="selectedPages"/>
-        <MediaTelegramCheckbox/>
         <MediaSocialCheckbox icon="uil:instagram" title="Instagram" />
         <MediaSocialCheckbox icon="uil:youtube" title="Tiktok" />
       </form>
@@ -237,8 +236,11 @@
           <span v-else-if="selectedPages.length === 1"> Post to 1 page </span>
           <span v-else> Post to {{ selectedPages.length }} pages </span>
         </button>
-      </div>
 
+        
+      </div>
+      <MediaTelegramCheckbox/>
+      
       <!-- Success message with Facebook link -->
       <div
         v-if="lastPostResult"
@@ -580,13 +582,15 @@ const popupTitle = ref("");
 const popupMessage = ref("");
 const lastPostResult = ref(null); // Store the last successful post result
 
+const mediaStore = useMediaStore()
+
 function showPopup(message, title = "Notification") {
   popupMessage.value = message;
   popupTitle.value = title;
   popupVisible.value = true;
 }
 
-function attatchimage() {
+const attatchimage = () => {
   // Skip during SSR
   if (typeof document === "undefined") return;
 
@@ -597,8 +601,13 @@ function attatchimage() {
 
   input.onchange = (event) => {
     const files = event.target.files;
+
+    
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
+      // store to mediaStore to use in the TelegramCheckbox components
+      mediaStore.selectedPhotos.push(file)
+      
       selectedFiles.value.push(file); // Store actual file
       images.value.push(file);
       fileTypes.value.push("image"); // Track that this is an image
