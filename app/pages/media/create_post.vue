@@ -348,7 +348,8 @@
             />
             <div>
               <p class="font-semibold text-gray-900">
-                {{ getPageName(pageId) }}
+                <span v-if="isLoading" class="text-gray-400 animate-pulse">Loading...</span>
+                <span v-else>{{ getPageName(pageId) }}</span>
               </p>
               <p class="text-xs text-gray-500">Facebook Page</p>
             </div>
@@ -561,7 +562,7 @@
 <script setup>
 // import image from "@/assets/images/image.png";
 import CreatePostPopUp from "@/components/create_post/Pop-up.vue";
-import { ref, watch, computed } from "vue";
+import { ref, watch, computed, onMounted, onBeforeUnmount } from "vue";
 import FacebookAuthService from "~/service/FacebookAuthService";
 import FacebookPostingService from "~/service/FacebookPostingService";
 import PopupMessage from "@/components/create_post/PopupMessage.vue";
@@ -610,8 +611,12 @@ function attatchimage() {
 }
 
 // Facebook pages management
-const {pages, selectedPages, isLoading, error} = useFacebookPages();
+const {pages, selectedPages, isLoading, error, loadPages} = useFacebookPages();
 
+// Load pages when component mounts
+onMounted(async () => {
+  await loadPages();
+});
 
 const handleImageError = (event) => {
   event.target.style.display = "none";
@@ -619,8 +624,12 @@ const handleImageError = (event) => {
 
 // Helper function to get page name by ID
 function getPageName(pageId) {
+  if (!pages.value || pages.value.length === 0) {
+    return `Loading...`;
+  }
+  
   const page = pages.value.find((p) => p.id === pageId);
-  return page ? page.name : `Page ${pageId}`;
+  return page?.name || `Page ${pageId}`;
 }
 
 
