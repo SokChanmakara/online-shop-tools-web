@@ -245,11 +245,7 @@
               Live
             </span>
             <span
-              v-if="
-                messageCache.has(
-                  props.buyer.conversationId || props.buyer.conversation_id
-                )
-              "
+              v-if="cache.getMessages(props.buyer.conversationId || props.buyer.conversation_id)"
               class="text-blue-600 text-xs flex items-center gap-1"
             >
               <Icon icon="mdi:cached" width="10" height="10" />
@@ -801,7 +797,9 @@
 
 <script setup>
 import { Icon } from "@iconify/vue";
-import { computed, onMounted, onUnmounted, ref, Teleport, nextTick } from "vue";
+import { computed, onMounted, onUnmounted, ref, Teleport, nextTick, watchEffect } from "vue";
+import { useCache } from "~/composables/useCache";
+import { useBuyerCardCache } from "~/composables/useBuyerCardCache";
 
 const props = defineProps({
   buyer: { type: Object, required: true },
@@ -822,9 +820,13 @@ const realMessages = ref([]);
 const isLoadingMessages = ref(false);
 const messagesError = ref(null);
 
-// Message caching state
-const messageCache = ref(new Map()); // Map<conversationId, {messages, lastFetchTime, latestMessageTime}>
-const cacheExpireTime = 60 * 60 * 1000; // 5 minutes in milliseconds
+// Initialize cache composables
+const cache = useCache();
+const buyerCardCache = useBuyerCardCache();
+
+// Legacy cache reference for compatibility (will be removed)
+const messageCache = ref(new Map());
+const cacheExpireTime = cache.CACHE_CONFIG.MESSAGE_CACHE_EXPIRE_TIME;
 
 
 // Message templates data
@@ -1213,50 +1215,30 @@ function formatRealMessageTime(timestamp, index) {
 }
 
 
-// Get cached messages or fetch new ones
+// Get cached messages using the new cache system
 function getCachedMessages(conversationId) {
-  const cached = messageCache.value.get(conversationId);
-  if (!cached) return null;
-
-  const now = Date.now();
-  const timeSinceLastFetch = now - cached.lastFetchTime;
-
-  // Return cached data if it's still fresh
-  if (timeSinceLastFetch < cacheExpireTime) {
-    console.log(`💾 Using cached messages for ${conversationId} (age: ${Math.round(timeSinceLastFetch / 1000)}s)`);
-    return cached.messages;
-  }
-
-  console.log(`⏰ Cache expired for ${conversationId} (age: ${Math.round(timeSinceLastFetch / 1000)}s)`);
-  return null;
+  const cachedResult = cache.getMessages(conversationId);
+  return cachedResult ? cachedResult.messages : null;
 }
 
-// Update cache with new messages
+// Update cache with new messages using the new cache system
 function updateMessageCache(conversationId, messages) {
-  const latestMessageTime = messages.length > 0
-    ? Math.max(...messages.map(msg => new Date(msg.created_time).getTime()))
-    : Date.now();
-
-  messageCache.value.set(conversationId, {
-    messages: [...messages], // Create a copy
-    lastFetchTime: Date.now(),
-    latestMessageTime
-  });
-
-  console.log(`💾 Updated cache for ${conversationId} with ${messages.length} messages`);
+  cache.setMessages(conversationId, messages);
 }
 
-// Fetch new messages since last fetch
+// Fetch new messages since last fetch using enhanced caching
 async function fetchNewMessages(conversationId, pageAccessToken) {
-  const cached = messageCache.value.get(conversationId);
-  if (!cached) {
+  const cachedResult = cache.getMessages(conversationId);
+  
+  if (!cachedResult) {
     // No cache, fetch all messages
+    console.log(`📨 No cache found for ${conversationId}, fetching all messages`);
     return await fetchAllMessages(conversationId, pageAccessToken);
   }
 
   try {
     // Fetch messages since the latest cached message
-    const sinceTime = new Date(cached.latestMessageTime).toISOString();
+    const sinceTime = new Date(cachedResult.lastMessageTime).toISOString();
     const { default: FacebookConversationsService } = await import('~/service/FacebookConversationsService.js');
 
     console.log(`🔄 Fetching incremental messages since ${sinceTime}`);
@@ -1268,22 +1250,26 @@ async function fetchNewMessages(conversationId, pageAccessToken) {
       sinceTime
     );
 
+    // Track performance
+    const { cachePerformanceMonitor } = await import('~/composables/useCachePerformance.js');
+    cachePerformanceMonitor.recordFetchType('messages', true); // Incremental fetch
+
     if (newMessages && newMessages.length > 0) {
-      // Merge new messages with cached ones (avoid duplicates)
-      const allMessages = [...cached.messages];
-      const existingIds = new Set(cached.messages.map(msg => msg.id));
-
-      const uniqueNewMessages = newMessages.filter(msg => !existingIds.has(msg.id));
-      allMessages.push(...uniqueNewMessages);
-
-      // Sort by timestamp
-      allMessages.sort((a, b) => new Date(a.created_time) - new Date(b.created_time));
-
-      console.log(`🔄 Merged ${uniqueNewMessages.length} new messages with ${cached.messages.length} cached messages`);
-      return allMessages;
+      // Use the cache's incremental update method
+      const updated = cache.updateMessagesIncremental(conversationId, newMessages);
+      
+      if (updated) {
+        // Get the updated messages from cache
+        const updatedResult = cache.getMessages(conversationId);
+        return updatedResult.messages;
+      } else {
+        return cachedResult.messages;
+      }
     } else {
       console.log(`🔄 No new messages since last fetch`);
-      return cached.messages;
+      // Update the lastFetchTime even if no new messages
+      cache.updateMessagesIncremental(conversationId, []);
+      return cachedResult.messages;
     }
   } catch (error) {
     console.warn('⚠️ Incremental fetch failed, falling back to full fetch:', error);
@@ -1296,6 +1282,10 @@ async function fetchAllMessages(conversationId, pageAccessToken) {
   const { default: FacebookConversationsService } = await import('~/service/FacebookConversationsService.js');
 
   console.log(`📨 Fetching all messages for conversation: ${conversationId}`);
+
+  // Track performance
+  const { cachePerformanceMonitor } = await import('~/composables/useCachePerformance.js');
+  cachePerformanceMonitor.recordFetchType('messages', false); // Full fetch
 
   const messages = await FacebookConversationsService.getConversationMessages(
     conversationId,
@@ -1316,7 +1306,7 @@ async function fetchRealMessages(forceRefresh = false) {
     conversationId,
     hasAccessToken: !!pageAccessToken,
     forceRefresh,
-    hasCachedData: messageCache.value.has(conversationId)
+    hasCachedData: !!cache.getMessages(conversationId)
   });
 
   if (!conversationId) {
@@ -1355,7 +1345,8 @@ async function fetchRealMessages(forceRefresh = false) {
     }
 
     realMessages.value = messages || [];
-    console.log(`✅ Loaded ${realMessages.value.length} messages (${messageCache.value.has(conversationId) ? 'cached' : 'fresh'})`);
+    const cacheStatus = cache.getMessages(conversationId) ? 'cached' : 'fresh';
+    console.log(`✅ Loaded ${realMessages.value.length} messages (${cacheStatus})`);
 
   } catch (error) {
     console.error('❌ Error fetching real messages:', error);
@@ -1428,9 +1419,63 @@ function handleEscapeKey(event) {
   }
 }
 
+// Cache management functions
+function getCacheStats() {
+  return cache.getCacheStats();
+}
+
+function clearAllCache() {
+  cache.clearCache();
+  console.log('🗑️ All caches cleared');
+}
+
+function invalidateCurrentConversation() {
+  const conversationId = props.buyer.conversationId || props.buyer.conversation_id;
+  if (conversationId) {
+    cache.invalidateConversation(conversationId);
+    console.log(`🗑️ Cache invalidated for conversation: ${conversationId}`);
+  }
+}
+
+// Update messages when buyer changes
+watchEffect(() => {
+  if (props.buyer?.conversationId || props.buyer?.conversation_id) {
+    fetchRealMessages(); // Will use cached data if available
+  }
+});
+
 // Add/remove event listeners
 onMounted(() => {
   document.addEventListener("keydown", handleEscapeKey);
+
+  // Cache current buyer card for faster future loads
+  buyerCardCache.cacheBuyerCard(props.buyer);
+  
+  // Mark this buyer as viewed for smart caching
+  buyerCardCache.smartCache.markAsViewed(props.buyer);
+
+  // Expose cache functions for debugging in development
+  if (process.dev && process.client) {
+    import('~/composables/useCachePerformance.js').then(({ cachePerformanceMonitor, initPerformanceMonitoring }) => {
+      // Initialize performance monitoring
+      initPerformanceMonitoring()
+      
+      window.cacheDebug = {
+        getStats: getCacheStats,
+        clear: clearAllCache,
+        invalidate: invalidateCurrentConversation,
+        cache: cache,
+        buyerCache: buyerCardCache,
+        performance: cachePerformanceMonitor,
+        showReport: () => cachePerformanceMonitor.logSummary()
+      };  
+      
+      // Auto-show performance report on page load
+      setTimeout(() => {
+        console.log('💡 Tip: Use window.cacheDebug.showReport() to see cache performance');
+      }, 2000);
+    });
+  }
 
   // Auto-fetch real messages if conversation ID and access token are available
   if ((props.buyer.conversationId || props.buyer.conversation_id) &&
@@ -1444,6 +1489,13 @@ onUnmounted(() => {
   document.removeEventListener("keydown", handleEscapeKey);
   // Clean up body scroll state
   document.body.style.overflow = "";
+  
+  // Clean up performance monitoring
+  if (process.dev && process.client) {
+    import('~/composables/useCachePerformance.js').then(({ stopPerformanceMonitoring }) => {
+      stopPerformanceMonitoring()
+    });
+  }
 });
 </script>
 
@@ -2411,6 +2463,74 @@ onUnmounted(() => {
   border-radius: 8px;
   color: #6b7280;
   font-size: 14px;
+}
+
+/* Cache status indicator */
+.cache-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f0f9ff;
+  border: 1px solid #0ea5e9;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 10px;
+  color: #0ea5e9;
+  margin-left: 8px;
+}
+
+.cache-count {
+  font-weight: 600;
+  min-width: 12px;
+  text-align: center;
+}
+
+/* Enhanced message loading states */
+.messages-loading {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.messages-fresh {
+  animation: fadeInScale 0.3s ease-out;
+}
+
+@keyframes fadeInScale {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Cache status animations */
+.cache-indicator {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+/* Improved sticker debug styles (remove red border after debugging) */
+.message-sticker {
+  margin: 4px 0;
+  /* Remove this after debugging: border: 2px solid red; */
+  padding: 4px;
+}
+
+.message-sticker-modal {
+  margin: 6px 0;
+  /* Remove this after debugging: border: 2px solid blue; */
+  padding: 4px;
 }
 </style>
 style
