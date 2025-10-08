@@ -4,12 +4,24 @@
       <div class="flex flex-row items-center gap-2 justify-start">
         <img
           :src="buyerProfilePicture"
-          alt="Buyer Avatar"
+          :alt="`Buyer Avatar - ${buyerDisplayName}`"
+          :title="`Debug: ${JSON.stringify({
+            profilePic: buyerProfilePicture,
+            profile_pic: buyer.profile_pic,
+            avatar: buyer.avatar
+          })}`"
           class="w-9 h-9 bg-slate-200 rounded-full object-cover"
           @error="handleImageError"
         />
         <div class="flex flex-col items-start justify-center">
-          <p class="font-medium text-gray-800">{{ buyerDisplayName }}</p>
+          <p class="font-medium text-gray-800" :title="`Debug: ${JSON.stringify({
+            displayName: buyerDisplayName,
+            senderName: buyer.sender_name,
+            name: buyer.name,
+            buyerName: buyer.buyerName
+          })}`">
+            {{ buyerDisplayName }}
+          </p>
           <small class="text-slate-400">{{
             formatTimestamp(buyer.createAt || buyer.create_at) ||
             "12-Aug-2025, 05:30 PM"
@@ -800,10 +812,26 @@ import { Icon } from "@iconify/vue";
 import { computed, onMounted, onUnmounted, ref, Teleport, nextTick, watchEffect } from "vue";
 import { useCache } from "~/composables/useCache";
 import { useBuyerCardCache } from "~/composables/useBuyerCardCache";
+import { useBuyers } from "~/composables/useBuyers";
 
 const props = defineProps({
   buyer: { type: Object, required: true },
 });
+
+// Add reactive debugging in development
+if (process.dev) {
+  watchEffect(() => {
+    console.log('🔍 Buyer props updated:', {
+      buyer: props.buyer,
+      hasName: Boolean(props.buyer?.name),
+      hasSenderName: Boolean(props.buyer?.sender_name),
+      hasBuyerName: Boolean(props.buyer?.buyerName),
+      hasProfilePic: Boolean(props.buyer?.profile_pic),
+      hasAvatar: Boolean(props.buyer?.avatar),
+      keys: Object.keys(props.buyer || {})
+    });
+  });
+}
 
 defineEmits(["contact"]);
 
@@ -956,24 +984,124 @@ const username = computed(() => {
 
 // Buyer display information - prioritize actual social media data
 const buyerDisplayName = computed(() => {
-  // Priority order: sender_name (from social message) > name (from buyer entity) > buyerName (processed) >
-  // name from real messages > fallback
+  // Get real name from Facebook messages (most reliable source)
   const messageUserName = realMessages.value.length > 0
     ? realMessages.value.find(msg => !msg.from?.name?.includes('CodeBuddy') && !msg.from?.name?.includes('Buddy'))?.from?.name
     : null;
 
-  return props.buyer.sender_name ||
-         props.buyer.name ||
-         props.buyer.buyerName ||
-         messageUserName ||
+  // Priority order: real message name > sender_name (if not "Unknown User") > name (if not "Unknown User") > buyerName (if not "Unknown User") > fallback
+  const displayName = messageUserName ||
+         (props.buyer.sender_name !== "Unknown User" ? props.buyer.sender_name : null) ||
+         (props.buyer.name !== "Unknown User" ? props.buyer.name : null) ||
+         (props.buyer.buyerName !== "Unknown User" ? props.buyer.buyerName : null) ||
          "Unknown User";
+
+  // Debug logging in development
+  if (process.dev) {
+    console.log('👤 Buyer Display Name Debug:', {
+      messageUserName,
+      sender_name: props.buyer.sender_name,
+      name: props.buyer.name,
+      buyerName: props.buyer.buyerName,
+      finalDisplayName: displayName,
+      availableKeys: Object.keys(props.buyer)
+    });
+  }
+
+  return displayName;
 });
 
 const buyerProfilePicture = computed(() => {
-  // Priority order: profile_pic (from buyer entity) > avatar (processed) > fallback
-  return props.buyer.profile_pic ||
-         props.buyer.avatar ||
-         '/favicon.ico';
+  // Get user ID from Facebook messages for profile picture
+  const messageUserInfo = realMessages.value.length > 0
+    ? realMessages.value.find(msg => !msg.from?.name?.includes('CodeBuddy') && !msg.from?.name?.includes('Buddy'))
+    : null;
+
+  // Check if we have valid profile picture data from buyer entity
+  const hasValidBuyerPic = props.buyer.profile_pic && 
+                          props.buyer.profile_pic !== '/favicon.ico' && 
+                          props.buyer.profile_pic !== '' &&
+                          !props.buyer.profile_pic.includes('null');
+
+  const hasValidAvatar = props.buyer.avatar && 
+                        props.buyer.avatar !== '/favicon.ico' && 
+                        props.buyer.avatar !== '' &&
+                        !props.buyer.avatar.includes('null');
+
+  // Try Facebook Graph API for real profile picture if we have user ID 
+  // Note: This often fails due to Facebook privacy restrictions (permission errors)
+  let facebookProfilePic = null;
+  if (messageUserInfo?.from?.id && messageUserInfo.from.id !== 'null') {
+    // Only try Facebook Graph API if we haven't already confirmed it doesn't work for this user
+    const failedFacebookIds = JSON.parse(localStorage.getItem('failedFacebookIds') || '[]');
+    
+    if (!failedFacebookIds.includes(messageUserInfo.from.id)) {
+      facebookProfilePic = `https://graph.facebook.com/${messageUserInfo.from.id}/picture?type=small`;
+      
+      // Test if Facebook Graph API URL is accessible (optional optimization)
+      if (process.client) {
+        // Create a test image to check if the Facebook URL loads
+        const testImg = new Image();
+        testImg.onload = () => {
+          console.log('✅ Facebook Graph API profile picture is accessible:', facebookProfilePic);
+        };
+        testImg.onerror = () => {
+          console.log('❌ Facebook Graph API profile picture failed to load (adding to blacklist):', facebookProfilePic);
+          // Add to failed list to avoid future attempts
+          const currentFailed = JSON.parse(localStorage.getItem('failedFacebookIds') || '[]');
+          if (!currentFailed.includes(messageUserInfo.from.id)) {
+            currentFailed.push(messageUserInfo.from.id);
+            localStorage.setItem('failedFacebookIds', JSON.stringify(currentFailed));
+          }
+        };
+        // Don't wait for this - just log for debugging
+        testImg.src = facebookProfilePic;
+      }
+    } else {
+      console.log('🚫 Skipping Facebook Graph API for user (known to fail):', messageUserInfo.from.id);
+    }
+  }
+
+  // Generate a user avatar based on name if we have it
+  let generatedAvatar = null;
+  if (buyerDisplayName.value && buyerDisplayName.value !== 'Unknown User') {
+    const initials = buyerDisplayName.value
+      .split(' ')
+      .map(name => name.charAt(0))
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+    
+    // Use UI Avatars service to generate a profile picture
+    generatedAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(buyerDisplayName.value)}&background=0084ff&color=fff&size=128`;
+  }
+
+  // Priority order: Valid buyer profile pic > Valid avatar > Generated avatar > Facebook Graph API (often fails) > fallback
+  // Note: Facebook Graph API often fails due to privacy restrictions, so we prioritize generated avatars
+  const profilePic = (hasValidBuyerPic ? props.buyer.profile_pic : null) ||
+                    (hasValidAvatar ? props.buyer.avatar : null) ||
+                    generatedAvatar ||
+                    facebookProfilePic ||
+                    '/favicon.ico';
+
+  // Debug logging in development
+  if (process.dev) {
+    console.log('🖼️ Buyer Profile Picture Debug:', {
+      messageUserInfo: messageUserInfo?.from,
+      hasValidBuyerPic,
+      hasValidAvatar,
+      generatedAvatar,
+      facebookProfilePic: facebookProfilePic || 'Skipped (known to fail or no ID)',
+      facebookPermissionIssue: 'Facebook Graph API often returns permission errors (code 100, subcode 33)',
+      buyerDisplayName: buyerDisplayName.value,
+      profile_pic: props.buyer.profile_pic,
+      avatar: props.buyer.avatar,
+      finalProfilePic: profilePic,
+      availableKeys: Object.keys(props.buyer)
+    });
+  }
+
+  return profilePic;
 });
 
 // Messages to display - use real messages if available, otherwise fallback to buyer.messages
@@ -1111,14 +1239,47 @@ function getMessageAvatar(message) {
 }
 // Handle image loading errors
 function handleImageError(event) {
-  console.log('🖼️ Image loading failed, using fallback');
+  console.log('🖼️ Image loading failed, using fallback for:', event.target.src);
   
-  // Try buyer profile picture first, then favicon
-  if (event.target.src !== buyerProfilePicture.value && buyerProfilePicture.value !== '/favicon.ico') {
-    console.log('📷 Trying buyer profile picture as fallback');
-    event.target.src = buyerProfilePicture.value;
-  } else {
-    console.log('🔄 Using default favicon fallback');
+  const currentSrc = event.target.src;
+  
+  // Prevent infinite loops by tracking what we've already tried
+  const triedSources = event.target.dataset.triedSources ? 
+    event.target.dataset.triedSources.split(',') : [];
+  
+  // If Facebook Graph API failed, try generated avatar
+  if (currentSrc.includes('graph.facebook.com') && !triedSources.includes('generated')) {
+    const generatedAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(buyerDisplayName.value || 'User')}&background=0084ff&color=fff&size=128`;
+    console.log('📷 Facebook Graph API failed, trying generated avatar');
+    event.target.dataset.triedSources = [...triedSources, 'facebook'].join(',');
+    event.target.src = generatedAvatar;
+    return;
+  }
+  
+  // If UI Avatars failed, try buyer profile picture
+  if (currentSrc.includes('ui-avatars.com') && !triedSources.includes('profile_pic')) {
+    if (props.buyer.profile_pic && props.buyer.profile_pic !== '/favicon.ico') {
+      console.log('📷 Generated avatar failed, trying buyer profile picture');
+      event.target.dataset.triedSources = [...triedSources, 'generated'].join(',');
+      event.target.src = props.buyer.profile_pic;
+      return;
+    }
+  }
+  
+  // If buyer profile picture failed, try avatar
+  if (currentSrc === props.buyer.profile_pic && !triedSources.includes('avatar')) {
+    if (props.buyer.avatar && props.buyer.avatar !== '/favicon.ico') {
+      console.log('📷 Buyer profile picture failed, trying avatar');
+      event.target.dataset.triedSources = [...triedSources, 'profile_pic'].join(',');
+      event.target.src = props.buyer.avatar;
+      return;
+    }
+  }
+  
+  // Final fallback
+  if (currentSrc !== '/favicon.ico') {
+    console.log('🔄 Using final favicon fallback');
+    event.target.dataset.triedSources = [...triedSources, 'avatar'].join(',');
     event.target.src = '/favicon.ico';
   }
 }
