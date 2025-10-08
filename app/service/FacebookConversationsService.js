@@ -80,12 +80,42 @@ export default class FacebookConversationsService {
   }
 
   /**
+   * Get all messages from a specific conversation using the existing endpoint
+   * @param {string} conversationId - Facebook conversation ID
+   * @param {string} pageAccessToken - Page access token
+   * @param {boolean} fetchAll - Whether to fetch all messages with pagination
+   */
+  static async getConversationMessages(conversationId, pageAccessToken, fetchAll = true) {
+    try {
+      console.log(`📨 Fetching messages for conversation ${conversationId}`)
+      
+      const backendUrl = process.env.BACKEND_URL || 'http://localhost:3000'
+      
+      // Use the existing endpoint that returns detailed message information
+      const response = await $fetch(`${backendUrl}/facebook/conversation/${conversationId}/messages`, {
+        query: {
+          access_token: pageAccessToken,
+          fetch_all: fetchAll.toString()
+        }
+      })
+
+      console.log(`✅ Successfully fetched ${response?.length || 0} messages from conversation`)
+      console.log('📄 Sample message:', response?.[0])
+      return response
+    } catch (error) {
+      console.error('❌ Error fetching conversation messages:', error)
+      throw error
+    }
+  }
+
+  /**
    * Transform Facebook conversations data to buyer format
    * @param {Object} conversationsData - Raw conversations data from Facebook API
    * @param {string} pageId - Facebook Page ID
    * @param {string} pageName - Facebook Page Name
+   * @param {string} pageAccessToken - Page access token for API calls
    */
-  static transformConversationsToBuyers(conversationsData, pageId, pageName) {
+  static transformConversationsToBuyers(conversationsData, pageId, pageName, pageAccessToken) {
     if (!conversationsData.data || conversationsData.data.length === 0) {
       return []
     }
@@ -106,14 +136,45 @@ export default class FacebookConversationsService {
         ) || []
 
         if (userMessages.length > 0) {
+          console.log(`🔄 Creating buyer for conversation: ${conversation.id} with user: ${profile.psid}`)
+          
+          // Enhanced name resolution with multiple fallbacks
+          const profileName = `${profile.first_name || ''} ${profile.last_name || ''}`.trim();
+          
+          // Get name from messages - look for messages from this specific user (not CodeBuddy/page)
+          const userMessage = userMessages.find(msg => 
+            msg.from?.name && 
+            msg.from.id === profile.psid && 
+            !msg.from.name.toLowerCase().includes('codebuddy') &&
+            !msg.from.name.toLowerCase().includes('buddy')
+          );
+          const messageFromName = userMessage?.from?.name;
+          
+          // Also try to get name from any message in this conversation that's not from the page
+          const anyUserMessage = conversation.messages?.find(msg => 
+            msg.from?.name && 
+            msg.from.id !== pageId &&
+            !msg.from.name.toLowerCase().includes('codebuddy') &&
+            !msg.from.name.toLowerCase().includes('buddy')
+          );
+          const fallbackName = anyUserMessage?.from?.name;
+          
+          const displayName = profileName || messageFromName || fallbackName || 'Unknown User';
+          
+          console.log(`👤 User name resolution for ${profile.psid}:`);
+          console.log(`   Profile: "${profileName}"`);
+          console.log(`   User messages: "${messageFromName}"`);
+          console.log(`   Fallback: "${fallbackName}"`);
+          console.log(`   Final: "${displayName}"`);
+          
           const buyer = {
             id: `${pageId}_${profile.psid}`,
             userId: profile.psid,
             facebookId: profile.psid,
             
-            // Real profile data from Facebook
-            name: `${profile.first_name || ''} ${profile.last_name || ''}`.trim(),
-            sender_name: `${profile.first_name || ''} ${profile.last_name || ''}`.trim(),
+            // Real profile data from Facebook - use best available name
+            name: displayName,
+            sender_name: displayName,
             profile_pic: profile.profile_pic,
             avatar: profile.profile_pic,
             
@@ -121,6 +182,12 @@ export default class FacebookConversationsService {
             pageId: pageId,
             socialPageId: pageId,
             pageName: pageName,
+            
+            // Conversation data - IMPORTANT for fetching messages
+            conversationId: conversation.id,
+            conversation_id: conversation.id,
+            pageAccessToken: pageAccessToken,
+            access_token: pageAccessToken,
             
             // Message data
             messages: userMessages.map(msg => msg.message).filter(Boolean),
@@ -132,11 +199,11 @@ export default class FacebookConversationsService {
             timestamp: latestMessage?.created_time,
             
             // Profile fields for compatibility
-            buyerName: `${profile.first_name || ''} ${profile.last_name || ''}`.trim(),
+            buyerName: displayName,
             
             // Mock analyzed data (in real app, this would come from AI)
             analyzedProduct: '',
-            analyzedName: `${profile.first_name || ''} ${profile.last_name || ''}`.trim(),
+            analyzedName: displayName,
             analyzedLocation: '',
             analyzedMessage: 'Facebook Messenger conversation',
             buyerIntent: 'asking',
@@ -185,7 +252,8 @@ export default class FacebookConversationsService {
           const pageBuyers = this.transformConversationsToBuyers(
             conversationsData,
             page.id,
-            page.name || `Page ${page.id}`
+            page.name || `Page ${page.id}`,
+            page.access_token
           )
 
           allBuyers.push(...pageBuyers)

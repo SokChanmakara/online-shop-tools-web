@@ -229,13 +229,14 @@
     <div class="messages-container">
       <!-- Multiple Original Messages -->
       <div
-        v-if="buyer.messages && buyer.messages.length > 0"
+        v-if="displayMessages.length > 0"
         class="message-section original-message"
       >
         <div class="flex justify-between items-center mb-2">
           <h4 class="message-title mb-0 flex items-center gap-1.5">
             <Icon icon="mdi:message-text" width="14" height="14" />
-            Messages ({{ buyer.messages.length }})
+            Messages ({{ displayMessages.length }})
+            <span v-if="realMessages.length > 0" class="text-green-600 text-xs">(Live)</span>
           </h4>
         </div>
         <div class="flex gap-2 mb-2">
@@ -251,43 +252,80 @@
           >
             Comment
           </button>
+          <button
+            @click="fetchRealMessages()"
+            :disabled="isLoadingMessages"
+            class="text-xs rounded-lg border-2 border-gray-300 bg-gray-500 text-white px-3 py-1.5 hover:bg-gray-50 hover:text-gray-600 transition-colors font-medium disabled:opacity-50"
+          >
+            {{ isLoadingMessages ? 'Loading...' : 'Refresh Messages' }}
+          </button>
+          <!-- <button
+            @click="testDirectFetch()"
+            class="text-xs rounded-lg border-2 border-green-300 bg-green-500 text-white px-3 py-1.5 hover:bg-green-600 transition-colors font-medium"
+          >
+            Test Sample Data
+          </button> -->
+          <!-- <button
+            @click="showDebugInfo = !showDebugInfo"
+            class="text-xs rounded-lg border-2 border-purple-300 bg-purple-500 text-white px-3 py-1.5 hover:bg-purple-600 transition-colors font-medium"
+          >
+            {{ showDebugInfo ? 'Hide' : 'Show' }} Debug
+          </button> -->
+        </div>
+        <!-- Loading/Error states -->
+        <div v-if="messagesError" class="text-xs text-red-600 mb-2 p-2 bg-red-50 rounded">
+          Error: {{ messagesError }}
         </div>
         <div class="messenger-chat-container">
           <!-- Messages Area -->
           <div class="messages-scroll-container">
+            <!-- Loading indicator -->
+            <div v-if="isLoadingMessages" class="flex justify-center items-center py-4">
+              <div class="text-sm text-gray-500">Loading messages...</div>
+            </div>
+            
+            <!-- Messages -->
             <div
-              v-for="(message, index) in buyer.messages"
-              :key="index"
+              v-for="(message, index) in displayMessages"
+              :key="message.messageId || index"
               class="message-bubble-wrapper"
-              :class="{ 'is-own-message': index % 2 === 0 }"
+              :class="{ 'is-own-message': message.isOwn }"
             >
               <div class="message-bubble">
                 <div class="message-header">
                   <img
-                    :src="
-                      index % 2 === 0
-                        ? '/favicon.ico'
-                        : buyerProfilePicture
-                    "
-                    alt="Profile"
+                    :src="getMessageAvatar(message)"
+                    :alt="message.sender + ' Avatar'"
                     class="message-avatar"
                     @error="handleImageError"
                   />
                   <div class="message-info">
                     <span class="message-sender">
-                      {{ index % 2 === 0 ? "You" : buyerDisplayName }}
+                      {{ message.sender }}
                     </span>
                     <span class="message-timestamp">
-                      {{ formatMessageTime(index) }}
+                      {{ formatRealMessageTime(message.timestamp, index) }}
                     </span>
                   </div>
                 </div>
                 <div class="message-content">
                   <p class="message-text break-words whitespace-pre-wrap">
-                    {{ message }}
+                    {{ message.text }}
                   </p>
+                  <!-- Debug info for development (remove in production) -->
+                  <div v-if="message.originalMessage && showDebugInfo" class="text-xs text-gray-400 mt-1 p-1 bg-gray-50 rounded">
+                    <details>
+                      <summary class="cursor-pointer">Debug Info</summary>
+                      <pre class="text-xs">{{ JSON.stringify(message.originalMessage, null, 2) }}</pre>
+                    </details>
+                  </div>
                 </div>
               </div>
+            </div>
+            
+            <!-- No messages state -->
+            <div v-if="!isLoadingMessages && displayMessages.length === 0" class="flex justify-center items-center py-8">
+              <div class="text-sm text-gray-500">No messages found</div>
             </div>
           </div>
 
@@ -383,47 +421,63 @@
 
           <!-- Modal Body - Scrollable -->
           <div class="flex-1 overflow-y-scroll p-4 bg-white">
+            <!-- Loading indicator -->
+            <div v-if="isLoadingMessages" class="flex justify-center items-center py-8">
+              <div class="text-gray-500">Loading messages...</div>
+            </div>
+            
+            <!-- Messages -->
             <div
-              v-for="(message, index) in buyer.messages"
-              :key="index"
+              v-for="(message, index) in displayMessages"
+              :key="message.messageId || index"
               class="message-bubble-wrapper-modal"
-              :class="{ 'is-own-message-modal': index % 2 === 0 }"
+              :class="{ 'is-own-message-modal': message.isOwn }"
             >
               <div class="message-bubble-modal">
                 <div class="message-header-modal">
                   <img
-                    :src="
-                      index % 2 === 0
-                        ? '/favicon.ico'
-                        : buyerProfilePicture
-                    "
-                    alt="Profile"
+                    :src="getMessageAvatar(message)"
+                    :alt="message.sender + ' Avatar'"
                     class="message-avatar-modal"
                     @error="handleImageError"
                   />
                   <div class="message-info-modal">
                     <span class="message-sender-modal">
-                      {{ index % 2 === 0 ? "You" : buyerDisplayName }}
+                      {{ message.sender }}
                     </span>
                     <span class="message-timestamp-modal">
-                      {{ formatMessageTime(index) }}
+                      {{ formatRealMessageTime(message.timestamp, index) }}
                     </span>
                   </div>
                 </div>
                 <div class="message-content-modal">
                   <p class="message-text-modal break-words whitespace-pre-wrap">
-                    {{ message }}
+                    {{ message.text }}
                   </p>
+                  <!-- Debug info for development (remove in production) -->
+                  <div v-if="message.originalMessage && showDebugInfo" class="text-xs text-gray-400 mt-2 p-2 bg-gray-50 rounded">
+                    <details>
+                      <summary class="cursor-pointer">Debug Info</summary>
+                      <pre class="text-xs overflow-auto max-h-32">{{ JSON.stringify(message.originalMessage, null, 2) }}</pre>
+                    </details>
+                  </div>
                 </div>
               </div>
+            </div>
+            
+            <!-- No messages state -->
+            <div v-if="!isLoadingMessages && displayMessages.length === 0" class="flex justify-center items-center py-8">
+              <div class="text-gray-500">No messages found</div>
             </div>
           </div>
 
           <!-- Modal Footer -->
           <div class="p-4 border-t bg-gray-50 flex-shrink-0">
-            <!-- <div class="text-sm text-gray-600">
-              Total: {{ buyer.messages.length }} messages
-            </div> -->
+            <div class="text-sm text-gray-600 mb-2">
+              Total: {{ displayMessages.length }} messages
+              <span v-if="realMessages.length > 0" class="text-green-600">(Live Data)</span>
+              <span v-else class="text-orange-600">(Mock Data)</span>
+            </div>
             <!-- Input container field -->
             <div class="message-input-area">
               <div class="input-container">
@@ -562,6 +616,12 @@ const showMessageTemplate = ref(false);
 const newMessage = ref("");
 const messageTextarea = ref(null);
 
+// Real messages state
+const realMessages = ref([]);
+const isLoadingMessages = ref(false);
+const messagesError = ref(null);
+
+
 // Message templates data
 const messageTemplates = ref([
   {
@@ -689,10 +749,16 @@ const username = computed(() => {
 
 // Buyer display information - prioritize actual social media data
 const buyerDisplayName = computed(() => {
-  // Priority order: sender_name (from social message) > name (from buyer entity) > buyerName (processed) > fallback
+  // Priority order: sender_name (from social message) > name (from buyer entity) > buyerName (processed) > 
+  // name from real messages > fallback
+  const messageUserName = realMessages.value.length > 0 
+    ? realMessages.value.find(msg => !msg.from?.name?.includes('CodeBuddy') && !msg.from?.name?.includes('Buddy'))?.from?.name
+    : null;
+    
   return props.buyer.sender_name || 
          props.buyer.name || 
          props.buyer.buyerName || 
+         messageUserName ||
          "Unknown User";
 });
 
@@ -701,6 +767,67 @@ const buyerProfilePicture = computed(() => {
   return props.buyer.profile_pic || 
          props.buyer.avatar || 
          '/favicon.ico';
+});
+
+// Messages to display - use real messages if available, otherwise fallback to buyer.messages
+const displayMessages = computed(() => {
+  if (realMessages.value.length > 0) {
+    // Transform Facebook API messages to component format for Messenger-like display
+    return realMessages.value.map(msg => {
+      // Dynamically identify page messages vs user messages
+      // Looking at your data: CodeBuddy is the page, other names are users
+      // We can identify the page by checking if sender appears in "to" field of other messages
+      // Or by using a more robust approach - check buyer data for page info
+      const pageName = props.buyer.pageName || 'CodeBuddy'; // Fallback to CodeBuddy
+      const pageId = props.buyer.pageId || props.buyer.socialPageId;
+      
+      const isFromPage = msg.from?.name === pageName || 
+                        (pageId && msg.from?.id === pageId);
+      
+      const isFromUser = !isFromPage;
+      
+      return {
+        text: msg.message || '',
+        isOwn: isFromPage, // Page messages are "own" messages (blue, right-aligned)
+        timestamp: msg.created_time,
+        sender: msg.from?.name || 'Unknown',
+        senderId: msg.from?.id,
+        messageId: msg.id,
+        senderEmail: msg.from?.email,
+        // For styling - determine message type dynamically
+        messageType: isFromPage ? 'page' : 'user',
+        // Include original message data for debugging
+        originalMessage: msg
+      };
+    }).sort((a, b) => {
+      // Sort by timestamp to show chronological order (oldest first)
+      return new Date(a.timestamp) - new Date(b.timestamp);
+    });
+  } else if (props.buyer.messages && props.buyer.messages.length > 0) {
+    // Use existing mock/processed messages
+    return props.buyer.messages.map((message, index) => ({
+      text: message,
+      isOwn: index % 2 === 0, // Mock alternating pattern
+      timestamp: null,
+      sender: index % 2 === 0 ? 'You' : buyerDisplayName.value,
+      senderId: null,
+      messageId: null,
+      messageType: index % 2 === 0 ? 'page' : 'user'
+    }));
+  } else if (props.buyer.message) {
+    // Single message fallback
+    return [{
+      text: props.buyer.message,
+      isOwn: false,
+      timestamp: null,
+      sender: buyerDisplayName.value,
+      senderId: null,
+      messageId: null,
+      messageType: 'user'
+    }];
+  }
+  
+  return [];
 });
 
 // Status select logic
@@ -720,6 +847,19 @@ function toggleDropdown() {
 function selectStatus(value, label) {
   selectedStatus.value = label;
   isDropdownOpen.value = false;
+}
+
+// Get appropriate avatar for message sender
+function getMessageAvatar(message) {
+  if (message.messageType === 'page') {
+    // Use page/company logo or default
+    return '/favicon.ico';
+  } else if (message.messageType === 'user') {
+    // Use user profile picture or buyer profile picture
+    return buyerProfilePicture.value;
+  }
+  // Default fallback
+  return '/favicon.ico';
 }
 
 // Handle image loading errors
@@ -802,6 +942,87 @@ function formatMessageTime(index) {
   });
 }
 
+function formatRealMessageTime(timestamp, index) {
+  if (timestamp) {
+    // Use actual timestamp from Facebook API
+    const messageTime = new Date(timestamp);
+    return messageTime.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  } else {
+    // Fallback to mock timestamp generation
+    return formatMessageTime(index);
+  }
+}
+
+
+// Fetch real Facebook messages
+async function fetchRealMessages() {
+  // Check if we have the necessary data
+  const conversationId = props.buyer.conversationId || props.buyer.conversation_id;
+  const pageAccessToken = props.buyer.pageAccessToken || props.buyer.access_token;
+  
+  console.log('🔍 Attempting to fetch messages with:', {
+    conversationId,
+    hasAccessToken: !!pageAccessToken,
+    accessTokenLength: pageAccessToken?.length || 0,
+    buyerKeys: Object.keys(props.buyer),
+    fullBuyerObject: props.buyer
+  });
+  
+  if (!conversationId) {
+    console.warn('❌ No conversation ID found for buyer. Available keys:', Object.keys(props.buyer));
+    return;
+  }
+
+  if (!pageAccessToken) {
+    console.warn('❌ No page access token found for buyer. Available keys:', Object.keys(props.buyer));
+    return;
+  }
+
+  try {
+    isLoadingMessages.value = true;
+    messagesError.value = null;
+
+    const conversationId = props.buyer.conversationId || props.buyer.conversation_id;
+    const pageAccessToken = props.buyer.pageAccessToken || props.buyer.access_token;
+
+    // Import the service dynamically
+    const { default: FacebookConversationsService } = await import('~/service/FacebookConversationsService.js');
+    
+    console.log(`📨 Fetching real messages for conversation: ${conversationId}`);
+    console.log(`🔗 Will call: /facebook/conversation/${conversationId}/messages?access_token=${pageAccessToken?.substring(0, 20)}...`);
+    
+    const messages = await FacebookConversationsService.getConversationMessages(
+      conversationId,
+      pageAccessToken,
+      true // fetch all messages
+    );
+
+    realMessages.value = messages || [];
+    console.log(`✅ Fetched ${realMessages.value.length} real messages`);
+    console.log('📄 Raw messages data:', messages);
+    console.log('🔍 First message example:', messages?.[0]);
+    console.log('👤 Buyer data for context:', {
+      pageName: props.buyer.pageName,
+      pageId: props.buyer.pageId,
+      socialPageId: props.buyer.socialPageId,
+      conversationId: props.buyer.conversationId || props.buyer.conversation_id,
+      hasAccessToken: !!(props.buyer.pageAccessToken || props.buyer.access_token)
+    });
+
+  } catch (error) {
+    console.error('❌ Error fetching real messages:', error);
+    messagesError.value = error.message || 'Failed to fetch messages';
+  } finally {
+    isLoadingMessages.value = false;
+  }
+}
+
 // Modal functions
 function closeModal() {
   showAllMessages.value = false;
@@ -813,6 +1034,11 @@ function openModal() {
   showAllMessages.value = true;
   // Prevent body scroll
   document.body.style.overflow = "hidden";
+  
+  // Fetch real messages when opening modal if not already loaded
+  if (realMessages.value.length === 0 && !isLoadingMessages.value) {
+    fetchRealMessages();
+  }
 }
 
 function openTemplateMessage() {
@@ -849,6 +1075,13 @@ function handleEscapeKey(event) {
 // Add/remove event listeners
 onMounted(() => {
   document.addEventListener("keydown", handleEscapeKey);
+  
+  // Auto-fetch real messages if conversation ID and access token are available
+  if ((props.buyer.conversationId || props.buyer.conversation_id) && 
+      (props.buyer.pageAccessToken || props.buyer.access_token)) {
+    console.log('Auto-fetching messages for conversation:', props.buyer.conversationId || props.buyer.conversation_id);
+    fetchRealMessages();
+  }
 });
 
 onUnmounted(() => {
@@ -1142,7 +1375,7 @@ onUnmounted(() => {
 }
 
 .message-bubble-wrapper {
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   display: flex;
   align-items: flex-start;
 }
@@ -1151,23 +1384,28 @@ onUnmounted(() => {
   justify-content: flex-end;
 }
 
+/* CodeBuddy messages (blue background, right aligned) */
 .message-bubble-wrapper.is-own-message .message-bubble {
-  background-color: #2972e9;
+  background-color: #0084ff;
   color: white;
   margin-left: 40px;
 }
 
+/* Jamiez messages (gray background, left aligned) */
 .message-bubble-wrapper:not(.is-own-message) .message-bubble {
-  background-color: #f1f5f9;
-  color: #1f2937;
+  background-color: #e4e6ea;
+  color: #1c1e21;
   margin-right: 40px;
 }
 
 .message-bubble {
   max-width: 70%;
   border-radius: 18px;
-  padding: 12px 16px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  padding: 8px 12px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+  font-size: 14px;
+  line-height: 1.4;
+  word-wrap: break-word;
 }
 
 .message-header {
@@ -1491,7 +1729,7 @@ onUnmounted(() => {
 
 /* Modal Message Chat Styling */
 .message-bubble-wrapper-modal {
-  margin-bottom: 16px;
+  margin-bottom: 10px;
   display: flex;
   align-items: flex-start;
 }
@@ -1500,23 +1738,28 @@ onUnmounted(() => {
   justify-content: flex-end;
 }
 
+/* CodeBuddy messages in modal (blue background, right aligned) */
 .message-bubble-wrapper-modal.is-own-message-modal .message-bubble-modal {
-  background-color: #2972e9;
+  background-color: #0084ff;
   color: white;
   margin-left: 60px;
 }
 
+/* Jamiez messages in modal (gray background, left aligned) */
 .message-bubble-wrapper-modal:not(.is-own-message-modal) .message-bubble-modal {
-  background-color: #f1f5f9;
-  color: #1f2937;
+  background-color: #e4e6ea;
+  color: #1c1e21;
   margin-right: 60px;
 }
 
 .message-bubble-modal {
   max-width: 75%;
   border-radius: 18px;
-  padding: 14px 18px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  padding: 10px 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  font-size: 15px;
+  line-height: 1.4;
+  word-wrap: break-word;
 }
 
 .message-header-modal {
