@@ -84,22 +84,33 @@ export default class FacebookConversationsService {
    * @param {string} conversationId - Facebook conversation ID
    * @param {string} pageAccessToken - Page access token
    * @param {boolean} fetchAll - Whether to fetch all messages with pagination
+   * @param {string} since - ISO timestamp to fetch messages since 
    */
-  static async getConversationMessages(conversationId, pageAccessToken, fetchAll = true) {
+  static async getConversationMessages(conversationId, pageAccessToken, fetchAll = true, since = null) {
     try {
-      console.log(`📨 Fetching messages for conversation ${conversationId}`)
+      console.log(`📨 Fetching messages for conversation ${conversationId}${since ? ` since ${since}` : ''}`)
       
       const backendUrl = process.env.BACKEND_URL || 'http://localhost:3000'
       
+      const query = {
+        access_token: pageAccessToken,
+        fetch_all: fetchAll.toString()
+      }
+      
+      // Add since parameter if provided
+      if (since) {
+        query.since = since
+      }
+      
       // Use the existing endpoint that returns detailed message information
       const response = await $fetch(`${backendUrl}/facebook/conversation/${conversationId}/messages`, {
-        query: {
-          access_token: pageAccessToken,
-          fetch_all: fetchAll.toString()
-        }
+        query
       })
 
       console.log(`✅ Successfully fetched ${response?.length || 0} messages from conversation`)
+      if (since) {
+        console.log(`🔄 Incremental fetch since ${since}: ${response?.length || 0} new messages`)
+      }
       console.log('📄 Sample message:', response?.[0])
       return response
     } catch (error) {

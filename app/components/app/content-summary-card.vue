@@ -11,7 +11,8 @@
         <div class="flex flex-col items-start justify-center">
           <p class="font-medium text-gray-800">{{ buyerDisplayName }}</p>
           <small class="text-slate-400">{{
-            formatTimestamp(buyer.createAt || buyer.create_at) || "12-Aug-2025, 05:30 PM"
+            formatTimestamp(buyer.createAt || buyer.create_at) ||
+            "12-Aug-2025, 05:30 PM"
           }}</small>
         </div>
       </div>
@@ -205,7 +206,7 @@
           Analyse Message
         </h4>
       </div> -->
-       <div
+      <div
         class="message-section analyzed-message"
         v-if="buyer.analyzedMessage"
       >
@@ -236,7 +237,24 @@
           <h4 class="message-title mb-0 flex items-center gap-1.5">
             <Icon icon="mdi:message-text" width="14" height="14" />
             Messages ({{ displayMessages.length }})
-            <span v-if="realMessages.length > 0" class="text-green-600 text-xs">(Live)</span>
+            <span
+              v-if="realMessages.length > 0"
+              class="text-green-600 text-xs flex items-center gap-1"
+            >
+              <Icon icon="mdi:check-circle" width="10" height="10" />
+              Live
+            </span>
+            <span
+              v-if="
+                messageCache.has(
+                  props.buyer.conversationId || props.buyer.conversation_id
+                )
+              "
+              class="text-blue-600 text-xs flex items-center gap-1"
+            >
+              <Icon icon="mdi:cached" width="10" height="10" />
+              Cached
+            </span>
           </h4>
         </div>
         <div class="flex gap-2 mb-2">
@@ -253,12 +271,26 @@
             Comment
           </button>
           <button
+            @click="refreshMessages()"
+            :disabled="isLoadingMessages"
+            class="text-xs rounded-lg border-2 border-gray-300 bg-gray-100 text-gray-700 px-3 py-1.5 hover:bg-gray-200 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+            title="Refresh messages from Facebook"
+          >
+            <Icon
+              :icon="isLoadingMessages ? 'mdi:loading' : 'mdi:refresh'"
+              width="12"
+              height="12"
+              :class="{ 'animate-spin': isLoadingMessages }"
+            />
+            Refresh
+          </button>
+          <!-- <button
             @click="fetchRealMessages()"
             :disabled="isLoadingMessages"
             class="text-xs rounded-lg border-2 border-gray-300 bg-gray-500 text-white px-3 py-1.5 hover:bg-gray-50 hover:text-gray-600 transition-colors font-medium disabled:opacity-50"
           >
             {{ isLoadingMessages ? 'Loading...' : 'Refresh Messages' }}
-          </button>
+          </button> -->
           <!-- <button
             @click="testDirectFetch()"
             class="text-xs rounded-lg border-2 border-green-300 bg-green-500 text-white px-3 py-1.5 hover:bg-green-600 transition-colors font-medium"
@@ -273,17 +305,23 @@
           </button> -->
         </div>
         <!-- Loading/Error states -->
-        <div v-if="messagesError" class="text-xs text-red-600 mb-2 p-2 bg-red-50 rounded">
+        <div
+          v-if="messagesError"
+          class="text-xs text-red-600 mb-2 p-2 bg-red-50 rounded"
+        >
           Error: {{ messagesError }}
         </div>
         <div class="messenger-chat-container">
           <!-- Messages Area -->
           <div class="messages-scroll-container">
             <!-- Loading indicator -->
-            <div v-if="isLoadingMessages" class="flex justify-center items-center py-4">
+            <div
+              v-if="isLoadingMessages"
+              class="flex justify-center items-center py-4"
+            >
               <div class="text-sm text-gray-500">Loading messages...</div>
             </div>
-            
+
             <!-- Messages -->
             <div
               v-for="(message, index) in displayMessages"
@@ -309,22 +347,101 @@
                   </div>
                 </div>
                 <div class="message-content">
-                  <p class="message-text break-words whitespace-pre-wrap">
+                  <!-- Text message -->
+                  <p 
+                    v-if="message.text" 
+                    class="message-text break-words whitespace-pre-wrap"
+                  >
                     {{ message.text }}
                   </p>
+
+                  <!-- Sticker -->
+                  <div v-if="message.sticker" class="message-sticker">
+                    <img 
+                      :src="message.sticker.url" 
+                      :alt="message.sticker.pack?.name || 'Sticker'"
+                      class="sticker-image"
+                      @error="handleImageError"
+                      @load="() => console.log('✅ Sticker loaded successfully:', message.sticker.url)"
+                    />
+                  </div>
+
+                  <!-- Attachments -->
+                  <div v-if="message.attachments && message.attachments.length > 0" class="message-attachments">
+                    <div 
+                      v-for="(attachment, attachIndex) in message.attachments" 
+                      :key="attachment.id || attachIndex"
+                      class="attachment-item"
+                    >
+                      <!-- Image attachment -->
+                      <div v-if="attachment.image_data" class="attachment-image">
+                        <img 
+                          :src="attachment.image_data.url" 
+                          :alt="attachment.name || 'Image'"
+                          class="attachment-img"
+                          @error="handleImageError"
+                        />
+                      </div>
+
+                      <!-- Video attachment -->
+                      <div v-else-if="attachment.video_data" class="attachment-video">
+                        <video 
+                          :src="attachment.video_data.url"
+                          :poster="attachment.video_data.preview_url"
+                          controls
+                          class="attachment-video-player"
+                        >
+                          Your browser does not support video playback.
+                        </video>
+                      </div>
+
+                      <!-- Audio attachment -->
+                      <div v-else-if="attachment.audio_data" class="attachment-audio">
+                        <audio 
+                          :src="attachment.audio_data.url"
+                          controls
+                          class="attachment-audio-player"
+                        >
+                          Your browser does not support audio playback.
+                        </audio>
+                      </div>
+
+                      <!-- File attachment -->
+                      <div v-else-if="attachment.file_url" class="attachment-file">
+                        <a 
+                          :href="attachment.file_url"
+                          target="_blank"
+                          class="attachment-link"
+                        >
+                          <Icon icon="mdi:file-document" width="16" height="16" />
+                          {{ attachment.name || 'File' }}
+                        </a>
+                      </div>
+
+                      <!-- Generic attachment -->
+                      <div v-else class="attachment-generic">
+                        <Icon icon="mdi:attachment" width="16" height="16" />
+                        {{ attachment.name || 'Attachment' }}
+                      </div>
+                    </div>
+                  </div>
+
                   <!-- Debug info for development (remove in production) -->
-                  <div v-if="message.originalMessage && showDebugInfo" class="text-xs text-gray-400 mt-1 p-1 bg-gray-50 rounded">
+                  <!-- <div v-if="message.originalMessage && showDebugInfo" class="text-xs text-gray-400 mt-1 p-1 bg-gray-50 rounded">
                     <details>
                       <summary class="cursor-pointer">Debug Info</summary>
                       <pre class="text-xs">{{ JSON.stringify(message.originalMessage, null, 2) }}</pre>
                     </details>
-                  </div>
+                  </div> -->
                 </div>
               </div>
             </div>
-            
+
             <!-- No messages state -->
-            <div v-if="!isLoadingMessages && displayMessages.length === 0" class="flex justify-center items-center py-8">
+            <div
+              v-if="!isLoadingMessages && displayMessages.length === 0"
+              class="flex justify-center items-center py-8"
+            >
               <div class="text-sm text-gray-500">No messages found</div>
             </div>
           </div>
@@ -422,10 +539,13 @@
           <!-- Modal Body - Scrollable -->
           <div class="flex-1 overflow-y-scroll p-4 bg-white">
             <!-- Loading indicator -->
-            <div v-if="isLoadingMessages" class="flex justify-center items-center py-8">
+            <div
+              v-if="isLoadingMessages"
+              class="flex justify-center items-center py-8"
+            >
               <div class="text-gray-500">Loading messages...</div>
             </div>
-            
+
             <!-- Messages -->
             <div
               v-for="(message, index) in displayMessages"
@@ -451,22 +571,101 @@
                   </div>
                 </div>
                 <div class="message-content-modal">
-                  <p class="message-text-modal break-words whitespace-pre-wrap">
+                  <!-- Text message -->
+                  <p 
+                    v-if="message.text" 
+                    class="message-text-modal break-words whitespace-pre-wrap"
+                  >
                     {{ message.text }}
                   </p>
+
+                  <!-- Sticker -->
+                  <div v-if="message.sticker" class="message-sticker-modal">
+                    <img 
+                      :src="message.sticker.url" 
+                      :alt="message.sticker.pack?.name || 'Sticker'"
+                      class="sticker-image-modal"
+                      @error="handleImageError"
+                      @load="() => console.log('✅ Sticker loaded successfully in modal:', message.sticker.url)"
+                    />
+                  </div>
+
+                  <!-- Attachments -->
+                  <div v-if="message.attachments && message.attachments.length > 0" class="message-attachments-modal">
+                    <div 
+                      v-for="(attachment, attachIndex) in message.attachments" 
+                      :key="attachment.id || attachIndex"
+                      class="attachment-item-modal"
+                    >
+                      <!-- Image attachment -->
+                      <div v-if="attachment.image_data" class="attachment-image-modal">
+                        <img 
+                          :src="attachment.image_data.url" 
+                          :alt="attachment.name || 'Image'"
+                          class="attachment-img-modal"
+                          @error="handleImageError"
+                        />
+                      </div>
+
+                      <!-- Video attachment -->
+                      <div v-else-if="attachment.video_data" class="attachment-video-modal">
+                        <video 
+                          :src="attachment.video_data.url"
+                          :poster="attachment.video_data.preview_url"
+                          controls
+                          class="attachment-video-player-modal"
+                        >
+                          Your browser does not support video playback.
+                        </video>
+                      </div>
+
+                      <!-- Audio attachment -->
+                      <div v-else-if="attachment.audio_data" class="attachment-audio-modal">
+                        <audio 
+                          :src="attachment.audio_data.url"
+                          controls
+                          class="attachment-audio-player-modal"
+                        >
+                          Your browser does not support audio playback.
+                        </audio>
+                      </div>
+
+                      <!-- File attachment -->
+                      <div v-else-if="attachment.file_url" class="attachment-file-modal">
+                        <a 
+                          :href="attachment.file_url"
+                          target="_blank"
+                          class="attachment-link-modal"
+                        >
+                          <Icon icon="mdi:file-document" width="16" height="16" />
+                          {{ attachment.name || 'File' }}
+                        </a>
+                      </div>
+
+                      <!-- Generic attachment -->
+                      <div v-else class="attachment-generic-modal">
+                        <Icon icon="mdi:attachment" width="16" height="16" />
+                        {{ attachment.name || 'Attachment' }}
+                      </div>
+                    </div>
+                  </div>
+
                   <!-- Debug info for development (remove in production) -->
-                  <div v-if="message.originalMessage && showDebugInfo" class="text-xs text-gray-400 mt-2 p-2 bg-gray-50 rounded">
+                  <!-- <div v-if="message.originalMessage && showDebugInfo" class="text-xs text-gray-400 mt-2 p-2 bg-gray-50 rounded">
                     <details>
                       <summary class="cursor-pointer">Debug Info</summary>
                       <pre class="text-xs overflow-auto max-h-32">{{ JSON.stringify(message.originalMessage, null, 2) }}</pre>
                     </details>
-                  </div>
+                  </div> -->
                 </div>
               </div>
             </div>
-            
+
             <!-- No messages state -->
-            <div v-if="!isLoadingMessages && displayMessages.length === 0" class="flex justify-center items-center py-8">
+            <div
+              v-if="!isLoadingMessages && displayMessages.length === 0"
+              class="flex justify-center items-center py-8"
+            >
               <div class="text-gray-500">No messages found</div>
             </div>
           </div>
@@ -475,7 +674,9 @@
           <div class="p-4 border-t bg-gray-50 flex-shrink-0">
             <div class="text-sm text-gray-600 mb-2">
               Total: {{ displayMessages.length }} messages
-              <span v-if="realMessages.length > 0" class="text-green-600">(Live Data)</span>
+              <span v-if="realMessages.length > 0" class="text-green-600"
+                >(Live Data)</span
+              >
               <span v-else class="text-orange-600">(Mock Data)</span>
             </div>
             <!-- Input container field -->
@@ -621,6 +822,10 @@ const realMessages = ref([]);
 const isLoadingMessages = ref(false);
 const messagesError = ref(null);
 
+// Message caching state
+const messageCache = ref(new Map()); // Map<conversationId, {messages, lastFetchTime, latestMessageTime}>
+const cacheExpireTime = 60 * 60 * 1000; // 5 minutes in milliseconds
+
 
 // Message templates data
 const messageTemplates = ref([
@@ -749,23 +954,23 @@ const username = computed(() => {
 
 // Buyer display information - prioritize actual social media data
 const buyerDisplayName = computed(() => {
-  // Priority order: sender_name (from social message) > name (from buyer entity) > buyerName (processed) > 
+  // Priority order: sender_name (from social message) > name (from buyer entity) > buyerName (processed) >
   // name from real messages > fallback
-  const messageUserName = realMessages.value.length > 0 
+  const messageUserName = realMessages.value.length > 0
     ? realMessages.value.find(msg => !msg.from?.name?.includes('CodeBuddy') && !msg.from?.name?.includes('Buddy'))?.from?.name
     : null;
-    
-  return props.buyer.sender_name || 
-         props.buyer.name || 
-         props.buyer.buyerName || 
+
+  return props.buyer.sender_name ||
+         props.buyer.name ||
+         props.buyer.buyerName ||
          messageUserName ||
          "Unknown User";
 });
 
 const buyerProfilePicture = computed(() => {
   // Priority order: profile_pic (from buyer entity) > avatar (processed) > fallback
-  return props.buyer.profile_pic || 
-         props.buyer.avatar || 
+  return props.buyer.profile_pic ||
+         props.buyer.avatar ||
          '/favicon.ico';
 });
 
@@ -780,13 +985,13 @@ const displayMessages = computed(() => {
       // Or by using a more robust approach - check buyer data for page info
       const pageName = props.buyer.pageName || 'CodeBuddy'; // Fallback to CodeBuddy
       const pageId = props.buyer.pageId || props.buyer.socialPageId;
-      
-      const isFromPage = msg.from?.name === pageName || 
+
+      const isFromPage = msg.from?.name === pageName ||
                         (pageId && msg.from?.id === pageId);
-      
+
       const isFromUser = !isFromPage;
-      
-      return {
+
+      const transformedMessage = {
         text: msg.message || '',
         isOwn: isFromPage, // Page messages are "own" messages (blue, right-aligned)
         timestamp: msg.created_time,
@@ -796,9 +1001,30 @@ const displayMessages = computed(() => {
         senderEmail: msg.from?.email,
         // For styling - determine message type dynamically
         messageType: isFromPage ? 'page' : 'user',
+        // Include user profile picture if available from API
+        senderProfilePic: msg.from?.profile_pic || null,
+        // Include attachments and stickers
+        attachments: msg.attachments?.data || [],
+        sticker: typeof msg.sticker === 'string' 
+          ? { url: msg.sticker, id: null, pack: null }
+          : msg.sticker || null,
         // Include original message data for debugging
         originalMessage: msg
       };
+
+      // Debug logging for stickers
+      if (msg.sticker) {
+        console.log('🎭 Sticker found in message:', {
+          messageId: msg.id,
+          originalSticker: msg.sticker,
+          originalType: typeof msg.sticker,
+          transformedSticker: transformedMessage.sticker,
+          transformedType: typeof transformedMessage.sticker,
+          stickerUrl: transformedMessage.sticker?.url
+        });
+      }
+
+      return transformedMessage;
     }).sort((a, b) => {
       // Sort by timestamp to show chronological order (oldest first)
       return new Date(a.timestamp) - new Date(b.timestamp);
@@ -826,7 +1052,7 @@ const displayMessages = computed(() => {
       messageType: 'user'
     }];
   }
-  
+
   return [];
 });
 
@@ -852,20 +1078,47 @@ function selectStatus(value, label) {
 // Get appropriate avatar for message sender
 function getMessageAvatar(message) {
   if (message.messageType === 'page') {
-    // Use page/company logo or default
-    return '/favicon.ico';
+    // Use Facebook Graph API to get page profile picture
+    const pageId = props.buyer.pageId || props.buyer.socialPageId;
+    return `https://graph.facebook.com/${pageId}/picture?type=small`;
   } else if (message.messageType === 'user') {
-    // Use user profile picture or buyer profile picture
+    // Priority order for user avatars:
+    // 1. Profile picture from API response (if available)
+    // 2. Facebook Graph API using sender ID 
+    // 3. Buyer profile picture as fallback
+    
+    if (message.senderProfilePic) {
+      console.log('✅ Using profile picture from API response:', message.senderProfilePic);
+      return message.senderProfilePic;
+    }
+    
+    if (message.senderId) {
+      console.log('🔍 Attempting to load user avatar via Graph API for senderId:', message.senderId);
+      
+      // Try Facebook Graph API (may fail due to privacy restrictions)
+      const graphApiUrl = `https://graph.facebook.com/${message.senderId}/picture?type=small`;
+      return graphApiUrl;
+    }
+    
+    // Fallback to buyer profile picture
+    console.log('📷 Using buyer profile picture as fallback');
     return buyerProfilePicture.value;
   }
   // Default fallback
   return '/favicon.ico';
 }
-
 // Handle image loading errors
 function handleImageError(event) {
-  // Fallback to favicon if the profile picture fails to load
-  event.target.src = '/favicon.ico';
+  console.log('🖼️ Image loading failed, using fallback');
+  
+  // Try buyer profile picture first, then favicon
+  if (event.target.src !== buyerProfilePicture.value && buyerProfilePicture.value !== '/favicon.ico') {
+    console.log('📷 Trying buyer profile picture as fallback');
+    event.target.src = buyerProfilePicture.value;
+  } else {
+    console.log('🔄 Using default favicon fallback');
+    event.target.src = '/favicon.ico';
+  }
 }
 
 // Message functions
@@ -960,20 +1213,112 @@ function formatRealMessageTime(timestamp, index) {
 }
 
 
-// Fetch real Facebook messages
-async function fetchRealMessages() {
+// Get cached messages or fetch new ones
+function getCachedMessages(conversationId) {
+  const cached = messageCache.value.get(conversationId);
+  if (!cached) return null;
+
+  const now = Date.now();
+  const timeSinceLastFetch = now - cached.lastFetchTime;
+
+  // Return cached data if it's still fresh
+  if (timeSinceLastFetch < cacheExpireTime) {
+    console.log(`💾 Using cached messages for ${conversationId} (age: ${Math.round(timeSinceLastFetch / 1000)}s)`);
+    return cached.messages;
+  }
+
+  console.log(`⏰ Cache expired for ${conversationId} (age: ${Math.round(timeSinceLastFetch / 1000)}s)`);
+  return null;
+}
+
+// Update cache with new messages
+function updateMessageCache(conversationId, messages) {
+  const latestMessageTime = messages.length > 0
+    ? Math.max(...messages.map(msg => new Date(msg.created_time).getTime()))
+    : Date.now();
+
+  messageCache.value.set(conversationId, {
+    messages: [...messages], // Create a copy
+    lastFetchTime: Date.now(),
+    latestMessageTime
+  });
+
+  console.log(`💾 Updated cache for ${conversationId} with ${messages.length} messages`);
+}
+
+// Fetch new messages since last fetch
+async function fetchNewMessages(conversationId, pageAccessToken) {
+  const cached = messageCache.value.get(conversationId);
+  if (!cached) {
+    // No cache, fetch all messages
+    return await fetchAllMessages(conversationId, pageAccessToken);
+  }
+
+  try {
+    // Fetch messages since the latest cached message
+    const sinceTime = new Date(cached.latestMessageTime).toISOString();
+    const { default: FacebookConversationsService } = await import('~/service/FacebookConversationsService.js');
+
+    console.log(`🔄 Fetching incremental messages since ${sinceTime}`);
+
+    const newMessages = await FacebookConversationsService.getConversationMessages(
+      conversationId,
+      pageAccessToken,
+      true,
+      sinceTime
+    );
+
+    if (newMessages && newMessages.length > 0) {
+      // Merge new messages with cached ones (avoid duplicates)
+      const allMessages = [...cached.messages];
+      const existingIds = new Set(cached.messages.map(msg => msg.id));
+
+      const uniqueNewMessages = newMessages.filter(msg => !existingIds.has(msg.id));
+      allMessages.push(...uniqueNewMessages);
+
+      // Sort by timestamp
+      allMessages.sort((a, b) => new Date(a.created_time) - new Date(b.created_time));
+
+      console.log(`🔄 Merged ${uniqueNewMessages.length} new messages with ${cached.messages.length} cached messages`);
+      return allMessages;
+    } else {
+      console.log(`🔄 No new messages since last fetch`);
+      return cached.messages;
+    }
+  } catch (error) {
+    console.warn('⚠️ Incremental fetch failed, falling back to full fetch:', error);
+    return await fetchAllMessages(conversationId, pageAccessToken);
+  }
+}
+
+// Fetch all messages (fallback or initial fetch)
+async function fetchAllMessages(conversationId, pageAccessToken) {
+  const { default: FacebookConversationsService } = await import('~/service/FacebookConversationsService.js');
+
+  console.log(`📨 Fetching all messages for conversation: ${conversationId}`);
+
+  const messages = await FacebookConversationsService.getConversationMessages(
+    conversationId,
+    pageAccessToken,
+    true // fetch all messages
+  );
+
+  return messages || [];
+}
+
+// Main fetch function with caching
+async function fetchRealMessages(forceRefresh = false) {
   // Check if we have the necessary data
   const conversationId = props.buyer.conversationId || props.buyer.conversation_id;
   const pageAccessToken = props.buyer.pageAccessToken || props.buyer.access_token;
-  
-  console.log('🔍 Attempting to fetch messages with:', {
+
+  console.log('🔍 Attempting to fetch messages with caching:', {
     conversationId,
     hasAccessToken: !!pageAccessToken,
-    accessTokenLength: pageAccessToken?.length || 0,
-    buyerKeys: Object.keys(props.buyer),
-    fullBuyerObject: props.buyer
+    forceRefresh,
+    hasCachedData: messageCache.value.has(conversationId)
   });
-  
+
   if (!conversationId) {
     console.warn('❌ No conversation ID found for buyer. Available keys:', Object.keys(props.buyer));
     return;
@@ -988,32 +1333,29 @@ async function fetchRealMessages() {
     isLoadingMessages.value = true;
     messagesError.value = null;
 
-    const conversationId = props.buyer.conversationId || props.buyer.conversation_id;
-    const pageAccessToken = props.buyer.pageAccessToken || props.buyer.access_token;
+    let messages;
 
-    // Import the service dynamically
-    const { default: FacebookConversationsService } = await import('~/service/FacebookConversationsService.js');
-    
-    console.log(`📨 Fetching real messages for conversation: ${conversationId}`);
-    console.log(`🔗 Will call: /facebook/conversation/${conversationId}/messages?access_token=${pageAccessToken?.substring(0, 20)}...`);
-    
-    const messages = await FacebookConversationsService.getConversationMessages(
-      conversationId,
-      pageAccessToken,
-      true // fetch all messages
-    );
+    if (!forceRefresh) {
+      // Try to get cached messages first
+      messages = getCachedMessages(conversationId);
+    }
+
+    if (!messages) {
+      // No cached data or force refresh, fetch new messages
+      if (forceRefresh) {
+        console.log('� Force refresh requested, fetching all messages');
+        messages = await fetchAllMessages(conversationId, pageAccessToken);
+      } else {
+        console.log('� No cached data, fetching with incremental support');
+        messages = await fetchNewMessages(conversationId, pageAccessToken);
+      }
+
+      // Update cache with new messages
+      updateMessageCache(conversationId, messages);
+    }
 
     realMessages.value = messages || [];
-    console.log(`✅ Fetched ${realMessages.value.length} real messages`);
-    console.log('📄 Raw messages data:', messages);
-    console.log('🔍 First message example:', messages?.[0]);
-    console.log('👤 Buyer data for context:', {
-      pageName: props.buyer.pageName,
-      pageId: props.buyer.pageId,
-      socialPageId: props.buyer.socialPageId,
-      conversationId: props.buyer.conversationId || props.buyer.conversation_id,
-      hasAccessToken: !!(props.buyer.pageAccessToken || props.buyer.access_token)
-    });
+    console.log(`✅ Loaded ${realMessages.value.length} messages (${messageCache.value.has(conversationId) ? 'cached' : 'fresh'})`);
 
   } catch (error) {
     console.error('❌ Error fetching real messages:', error);
@@ -1022,6 +1364,20 @@ async function fetchRealMessages() {
     isLoadingMessages.value = false;
   }
 }
+
+// Helper function to refresh messages (force refresh)
+function refreshMessages() {
+  console.log('🔄 Manually refreshing messages');
+  fetchRealMessages(true);
+}
+
+// Update messages when buyer changes
+watchEffect(() => {
+  if (props.buyer?.conversationId || props.buyer?.conversation_id) {
+    console.log('👁️ Buyer changed, fetching messages for:', props.buyer);
+    fetchRealMessages(); // Will use cached data if available
+  }
+});
 
 // Modal functions
 function closeModal() {
@@ -1034,7 +1390,7 @@ function openModal() {
   showAllMessages.value = true;
   // Prevent body scroll
   document.body.style.overflow = "hidden";
-  
+
   // Fetch real messages when opening modal if not already loaded
   if (realMessages.value.length === 0 && !isLoadingMessages.value) {
     fetchRealMessages();
@@ -1075,9 +1431,9 @@ function handleEscapeKey(event) {
 // Add/remove event listeners
 onMounted(() => {
   document.addEventListener("keydown", handleEscapeKey);
-  
+
   // Auto-fetch real messages if conversation ID and access token are available
-  if ((props.buyer.conversationId || props.buyer.conversation_id) && 
+  if ((props.buyer.conversationId || props.buyer.conversation_id) &&
       (props.buyer.pageAccessToken || props.buyer.access_token)) {
     console.log('Auto-fetching messages for conversation:', props.buyer.conversationId || props.buyer.conversation_id);
     fetchRealMessages();
@@ -1876,6 +2232,185 @@ onUnmounted(() => {
 
 .message-item-modal:last-child {
   margin-bottom: 0;
+}
+
+/* Sticker styles */
+.message-sticker {
+  margin: 4px 0;
+  padding: 4px;
+}
+
+.sticker-image {
+  max-width: 120px;
+  max-height: 120px;
+  border-radius: 8px;
+}
+
+.message-sticker-modal {
+  margin: 6px 0;
+  padding: 4px;
+}
+
+.sticker-image-modal {
+  max-width: 150px;
+  max-height: 150px;
+  border-radius: 8px;
+}
+
+/* Attachment styles */
+.message-attachments {
+  margin: 6px 0;
+}
+
+.attachment-item {
+  margin: 4px 0;
+}
+
+.attachment-image {
+  margin: 4px 0;
+}
+
+.attachment-img {
+  max-width: 200px;
+  max-height: 200px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.attachment-img:hover {
+  transform: scale(1.02);
+}
+
+.attachment-video {
+  margin: 4px 0;
+}
+
+.attachment-video-player {
+  max-width: 200px;
+  max-height: 200px;
+  border-radius: 8px;
+}
+
+.attachment-audio {
+  margin: 4px 0;
+}
+
+.attachment-audio-player {
+  width: 200px;
+  height: 32px;
+}
+
+.attachment-file {
+  margin: 4px 0;
+}
+
+.attachment-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background-color: #f3f4f6;
+  border-radius: 6px;
+  text-decoration: none;
+  color: #374151;
+  font-size: 12px;
+  transition: background-color 0.2s ease;
+}
+
+.attachment-link:hover {
+  background-color: #e5e7eb;
+  text-decoration: none;
+}
+
+.attachment-generic {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+/* Modal attachment styles */
+.message-attachments-modal {
+  margin: 8px 0;
+}
+
+.attachment-item-modal {
+  margin: 6px 0;
+}
+
+.attachment-image-modal {
+  margin: 6px 0;
+}
+
+.attachment-img-modal {
+  max-width: 300px;
+  max-height: 300px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.attachment-img-modal:hover {
+  transform: scale(1.02);
+}
+
+.attachment-video-modal {
+  margin: 6px 0;
+}
+
+.attachment-video-player-modal {
+  max-width: 300px;
+  max-height: 300px;
+  border-radius: 8px;
+}
+
+.attachment-audio-modal {
+  margin: 6px 0;
+}
+
+.attachment-audio-player-modal {
+  width: 250px;
+  height: 36px;
+}
+
+.attachment-file-modal {
+  margin: 6px 0;
+}
+
+.attachment-link-modal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background-color: #f3f4f6;
+  border-radius: 8px;
+  text-decoration: none;
+  color: #374151;
+  font-size: 14px;
+  transition: background-color 0.2s ease;
+}
+
+.attachment-link-modal:hover {
+  background-color: #e5e7eb;
+  text-decoration: none;
+}
+
+.attachment-generic-modal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  color: #6b7280;
+  font-size: 14px;
 }
 </style>
 style
