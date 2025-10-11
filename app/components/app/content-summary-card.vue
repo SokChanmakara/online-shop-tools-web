@@ -477,9 +477,20 @@
               <button
                 @click="sendMessage"
                 class="send-button"
-                :disabled="!newMessage.trim()"
+                :disabled="!newMessage.trim() || isSendingMessage"
               >
-                <Icon icon="mdi:send" width="14" height="14" />
+                <Icon 
+                  v-if="isSendingMessage" 
+                  icon="eos-icons:loading" 
+                  width="14" 
+                  height="14" 
+                />
+                <Icon 
+                  v-else 
+                  icon="mdi:send" 
+                  width="14" 
+                  height="14" 
+                />
               </button>
             </div>
           </div>
@@ -670,7 +681,7 @@
             </div>
 
             <!-- No messages state -->
-            <div
+            <div Can I Confirm what product you prefer?div
               v-if="!isLoadingMessages && displayMessages.length === 0"
               class="flex justify-center items-center py-8"
             >
@@ -710,9 +721,20 @@
                 <button
                   @click="sendMessage"
                   class="send-button"
-                  :disabled="!newMessage.trim()"
+                  :disabled="!newMessage.trim() || isSendingMessage"
                 >
-                  <Icon icon="mdi:send" width="14" height="14" />
+                  <Icon 
+                    v-if="isSendingMessage" 
+                    icon="eos-icons:loading" 
+                    width="14" 
+                    height="14" 
+                  />
+                  <Icon 
+                    v-else 
+                    icon="mdi:send" 
+                    width="14" 
+                    height="14" 
+                  />
                 </button>
               </div>
             </div>
@@ -721,7 +743,7 @@
       </div>
     </Teleport>
 
-    <div class="card-actions">
+    <!-- <div class="card-actions">
       <button
         v-if="!buyer.isComplete"
         class="contact-btn warning"
@@ -738,7 +760,7 @@
         <Icon icon="line-md:facebook" width="16" height="16" />
         Contact via Facebook
       </button>
-    </div>
+    </div> -->
 
     <!-- Message Template for seller -->
     <Teleport to="body">
@@ -842,6 +864,7 @@ const showMessageTemplate = ref(false);
 // Message input state
 const newMessage = ref("");
 const messageTextarea = ref(null);
+const isSendingMessage = ref(false);
 
 // Real messages state
 const realMessages = ref([]);
@@ -1285,19 +1308,169 @@ function handleImageError(event) {
 }
 
 // Message functions
-function sendMessage() {
-  if (newMessage.value.trim()) {
-    // In a real app, you'd emit this to parent or call an API
-    console.log("Sending message:", newMessage.value);
-    // For demo purposes, you could add to buyer.messages
-    // buyer.messages.push(newMessage.value);
-    newMessage.value = "";
-    // Reset textarea height
-    nextTick(() => {
-      if (messageTextarea.value) {
-        messageTextarea.value.style.height = "auto";
+async function sendMessage() {
+  if (!newMessage.value.trim() || isSendingMessage.value) return;
+
+  const messageText = newMessage.value.trim();
+  const recipientId = props.buyer.senderId || props.buyer.userId || props.buyer.psid;
+  const pageAccessToken = props.buyer.pageAccessToken || props.buyer.access_token;
+
+  // Validate required data
+  if (!recipientId) {
+    console.error('❌ Cannot send message: No recipient ID found');
+    alert('Cannot send message: Missing recipient information');
+    return;
+  }
+
+  if (!pageAccessToken) {
+    console.error('❌ Cannot send message: No page access token found');
+    alert('Cannot send message: Missing page access token');
+    return;
+  }
+
+  // Set loading state
+  isSendingMessage.value = true;
+
+  // Clear input immediately for better UX
+  const originalMessage = messageText;
+  newMessage.value = "";
+  
+  // Reset textarea height
+  nextTick(() => {
+    if (messageTextarea.value) {
+      messageTextarea.value.style.height = "auto";
+    }
+  });
+
+  try {
+    console.log('📤 Sending message to Facebook Messenger...', {
+      recipientId,
+      messageText: originalMessage,
+      hasPageToken: !!pageAccessToken
+    });
+
+    // Show typing indicator first
+    await sendTypingIndicator(recipientId, pageAccessToken, 'typing_on');
+
+    // Send the actual message
+    const response = await $fetch('/api/facebook/send/text', {
+      method: 'POST',
+      body: {
+        recipientId: recipientId,
+        text: originalMessage,
+        pageAccessToken: pageAccessToken
       }
     });
+
+    console.log('✅ Message sent successfully:', response);
+
+    // Turn off typing indicator
+    await sendTypingIndicator(recipientId, pageAccessToken, 'typing_off');
+
+    // Add the sent message to local display immediately for better UX
+    const sentMessage = {
+      text: originalMessage,
+      isOwn: true,
+      timestamp: new Date().toISOString(),
+      sender: 'You',
+      senderId: 'page',
+      messageId: response.message_id,
+      messageType: 'page'
+    };
+
+    // Add to realMessages for immediate display
+    realMessages.value.push(sentMessage);
+
+    // Refresh messages after a short delay to get the actual message from Facebook
+    setTimeout(() => {
+      refreshMessages();
+    }, 2000);
+
+  } catch (error) {
+    console.error('❌ Failed to send message:', error);
+    
+    // Restore the message text on error
+    newMessage.value = originalMessage;
+    
+    // Show user-friendly error message
+    let errorMessage = 'Failed to send message. Please try again.';
+    if (error.data?.message) {
+      errorMessage = error.data.message;
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    
+    alert(`Error: ${errorMessage}`);
+    
+    // Turn off typing indicator on error
+    try {
+      await sendTypingIndicator(recipientId, pageAccessToken, 'typing_off');
+    } catch (typingError) {
+      console.warn('⚠️ Failed to turn off typing indicator:', typingError);
+    }
+  } finally {
+    // Clear loading state
+    isSendingMessage.value = false;
+  }
+}
+
+// Helper function to send typing indicators
+async function sendTypingIndicator(recipientId, pageAccessToken, action) {
+  try {
+    await $fetch('/api/facebook/send/action', {
+      method: 'POST',
+      body: {
+        recipientId: recipientId,
+        action: action,
+        pageAccessToken: pageAccessToken
+      }
+    });
+    console.log(`✅ Typing indicator sent: ${action}`);
+  } catch (error) {
+    console.warn(`⚠️ Failed to send typing indicator (${action}):`, error);
+    // Don't throw error for typing indicators - they're not critical
+  }
+}
+
+// Helper function to send attachments (images, videos, etc.)
+async function sendAttachment(attachmentType, attachmentUrl, isReusable = false) {
+  const recipientId = props.buyer.senderId || props.buyer.userId || props.buyer.psid;
+  const pageAccessToken = props.buyer.pageAccessToken || props.buyer.access_token;
+
+  if (!recipientId || !pageAccessToken) {
+    console.error('❌ Cannot send attachment: Missing recipient ID or page access token');
+    return;
+  }
+
+  try {
+    console.log(`📎 Sending ${attachmentType} attachment...`);
+    
+    await sendTypingIndicator(recipientId, pageAccessToken, 'typing_on');
+
+    const response = await $fetch('/api/facebook/send/attachment', {
+      method: 'POST',
+      body: {
+        recipientId: recipientId,
+        attachmentType: attachmentType,
+        attachmentUrl: attachmentUrl,
+        pageAccessToken: pageAccessToken,
+        isReusable: isReusable
+      }
+    });
+
+    console.log('✅ Attachment sent successfully:', response);
+    await sendTypingIndicator(recipientId, pageAccessToken, 'typing_off');
+
+    // Refresh messages to show the sent attachment
+    setTimeout(() => {
+      refreshMessages();
+    }, 2000);
+
+    return response;
+  } catch (error) {
+    console.error('❌ Failed to send attachment:', error);
+    await sendTypingIndicator(recipientId, pageAccessToken, 'typing_off');
+    throw error;
   }
 }
 
@@ -1567,6 +1740,19 @@ function selectTemplate(template) {
   // Close the template modal
   closeTemplateMessage();
   console.log("Selected template:", template.title);
+  
+  // Focus back to the message input
+  nextTick(() => {
+    if (messageTextarea.value) {
+      messageTextarea.value.focus();
+      adjustTextareaHeight();
+    }
+  });
+
+  // Optionally auto-send the template (uncomment if you want automatic sending)
+  // setTimeout(() => {
+  //   sendMessage();
+  // }, 500);
 }
 
 // Handle escape key

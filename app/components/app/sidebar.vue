@@ -26,9 +26,9 @@
         <NuxtLink to="/" @click="showMobileMenu = false"> 
           <div class="flex justify-around p-5 mb-10">
             <div>
-              <Icon name="line-md:bluesky" class="w-10 h-10 text-blue-400" />
+              <Icon name="line-md:bluesky" class="w-14 h-14 text-blue-400" />
             </div>
-            <div class="text-light self-center font-Poppins">Shoppio</div>
+            <h1 class="text-light text-4xl self-center font-Poppins">SHOPPIO</h1>
           </div>
         </NuxtLink>
 
@@ -120,16 +120,16 @@ const navigationItems = [
     path: '/media/create_post',
     icon: 'heroicons:document-text'
   },
-  {
-    name: 'Analytics',
-    path: '/accounting/accounting_page',
-    icon: 'heroicons:chart-bar'
-  },
-  {
-    name: 'Delivery',
-    path: '/delivery/delivery_page',
-    icon: 'heroicons:truck'
-  }
+  // {
+  //   name: 'Analytics',
+  //   path: '/accounting/accounting_page',
+  //   icon: 'heroicons:chart-bar'
+  // },
+  // {
+  //   name: 'Delivery',
+  //   path: '/delivery/delivery_page',
+  //   icon: 'heroicons:truck'
+  // }
 ]
 
 const toggleMobileMenu = () => {
