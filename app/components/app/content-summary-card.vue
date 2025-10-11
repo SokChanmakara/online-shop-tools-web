@@ -1007,9 +1007,19 @@ const username = computed(() => {
 
 // Buyer display information - prioritize actual social media data
 const buyerDisplayName = computed(() => {
-  // Get real name from Facebook messages (most reliable source)
+  // Get dynamic page name and ID for filtering
+  const pageName = props.buyer.pageName || 'CodeBuddy'; // Fallback to CodeBuddy
+  const pageId = props.buyer.pageId || props.buyer.socialPageId;
+  
+  // Get real name from Facebook messages
+  // Filter out page messages by checking both name and ID
   const messageUserName = realMessages.value.length > 0
-    ? realMessages.value.find(msg => !msg.from?.name?.includes('CodeBuddy') && !msg.from?.name?.includes('Buddy'))?.from?.name
+    ? realMessages.value.find(msg => {
+        const isFromPage = msg.from?.name === pageName ||
+                          (pageId && msg.from?.id === pageId) ||
+                          msg.from?.name?.includes('Buddy'); // Keep as additional fallback
+        return !isFromPage;
+      })?.from?.name
     : null;
 
   // Priority order: real message name > sender_name (if not "Unknown User") > name (if not "Unknown User") > buyerName (if not "Unknown User") > fallback
