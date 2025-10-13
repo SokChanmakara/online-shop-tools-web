@@ -33,8 +33,8 @@ export default defineNuxtConfig({
     public: {
       backendUrl: process.env.BACKEND_URL || "http://localhost:3000",
       facebookAppId: process.env.FACEBOOK_APP_ID || "",
-      facebookRedirectUri: process.env.FACEBOOK_REDIRECT_URI || '',
-      facebookGraphVersion: process.env.FACEBOOK_GRAPH_VERSION || 'v23.0',
+      facebookRedirectUri: process.env.FACEBOOK_REDIRECT_URI || "",
+      facebookGraphVersion: process.env.FACEBOOK_GRAPH_VERSION || "v23.0",
     },
   },
   // Fix SSR issues
@@ -45,7 +45,7 @@ export default defineNuxtConfig({
   // Improve hydration stability
   nitro: {
     experimental: {
-      wasm: true
+      wasm: true,
     },
     routeRules: {
       "/dashboard/**": { prerender: false },
@@ -61,7 +61,7 @@ export default defineNuxtConfig({
   // Add app configuration for hydration
   app: {
     head: {
-      viewport: 'width=device-width, initial-scale=1',
-    }
+      viewport: "width=device-width, initial-scale=1",
+    },
   },
 });
