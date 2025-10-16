@@ -240,6 +240,7 @@
         
       </div>
       <MediaTelegramCheckbox/>
+
       
       <!-- Success message with Facebook link -->
       <div
@@ -804,6 +805,7 @@ function attatchVideo() {
       images.value.push(file);
       fileTypes.value.push("video"); // Track that this is a video
       previews_images.value.push(URL.createObjectURL(file));
+      mediaStore.selectedVideos.push(file);
     }
   };
 
@@ -817,12 +819,17 @@ function removeMedia(index) {
     // Revoke the object URL to free memory
     URL.revokeObjectURL(previews_images.value[index]);
 
+    const file = selectedFiles.value[index]
+    mediaStore.removeMedia(index, file); // remove telegram media
+
     // Remove from all arrays
     previews_images.value.splice(index, 1);
     selectedFiles.value.splice(index, 1);
     fileTypes.value.splice(index, 1);
+
   }
 }
+
 
 // Clear all media
 function clearAllMedia() {
@@ -833,6 +840,7 @@ function clearAllMedia() {
   previews_images.value = [];
   selectedFiles.value = [];
   fileTypes.value = [];
+  mediaStore.clearAllMedia();
 
   // Clear success message
   lastPostResult.value = null;
@@ -860,6 +868,8 @@ function handleKey(e) {
     nextImage();
   }
 }
+
+const {data: rawMessage} = useFetch("/api/analyzed-messages")
 
 onBeforeUnmount(() => {
   if (typeof window !== "undefined") {
