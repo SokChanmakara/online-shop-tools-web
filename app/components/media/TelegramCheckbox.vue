@@ -2,9 +2,16 @@
 const { data: bot, error: botError, pending: botPending } = await useFetch('/api/telegram-bot/me')
 const { data: chats, error, pending } = await useFetch('/api/telegram-bot/chats');
 
+
 const selectedChats = ref([]);
-function toggleChat(chat) {
-  const index = selectedChats.value.findIndex(c => c.id === chat.id)
+// reset when refreshing the page
+onMounted(()=> {
+  selectedChats.value = [];
+})
+
+
+const toggleChat = (chat) => {
+  const index = selectedChats.value.findIndex(c => c.chatId === chat.chatId)
 
   if (index === -1) {
     // Not selected → add it
@@ -15,28 +22,29 @@ function toggleChat(chat) {
   }
 }
 
+const toggleAllChats = () => {
+  if(selectedChats.value.length > 0 ) {
+    selectedChats.value = [];
+  } else {
+    selectedChats.value = [...chats.value];
+  }
+}
+
 const mediaStore = useMediaStore();
-const { telegramChecked, selectedPhotos } = storeToRefs(mediaStore);
-// Wrap the ref in a computed to make it writable via v-model
-const telegramModel = computed({
-  get: () => telegramChecked.value,
-  set: (val) => (telegramChecked.value = val),
+// const { telegramChecked, selectedPhotos } = storeToRefs(mediaStore);
+// const toggleTelegram = () => { 
+//   telegramChecked.value = !telegramChecked.value
+// }
+
+const isTelegramChecked = computed(() => {
+  return selectedChats.value.length > 0;
 })
 
-const toggleTelegram = () => { 
-  telegramChecked.value = !telegramChecked.value
-}
 
-const onClicked = async () => {
-  if(mediaStore.selectedPhotos.length > 0) {
-    await sendPhotos()
-  }
 
-  if(mediaStore.selectedVideos.length > 0) {
-    await sendVideosFromMediaStore();
-  }
-}
 
+
+const isSending = ref(false)
 const sendPhotos = async () => {
       console.log("SENDING PHOTOS")
       const formData = new FormData()
@@ -61,9 +69,10 @@ const sendPhotos = async () => {
 
 
 const sendVideosFromMediaStore = async () => {
-  const chatId = selectedChats.value[0].chatId;
-  for(const video of mediaStore.selectedVideos) {
-    await sendVideo(chatId, video)
+  for(const chat of selectedChats.value) {
+    for(const video of mediaStore.selectedVideos) {
+      await sendVideo(chat.chatId, video)
+    }
   }
 }
 
@@ -83,6 +92,31 @@ const sendVideo = async (chatId, video) => {
       }
 }
 
+const onClicked = async () => {
+  if(isSending.value) return; 
+
+  isSending.value = true;
+  
+  if(mediaStore.selectedPhotos.length > 0) {
+    await sendPhotos()
+  }
+
+  if(mediaStore.selectedVideos.length > 0) {
+    await sendVideosFromMediaStore();
+  }
+
+  isSending.value = false;
+}
+
+const isSelected = (chat) => {
+  const exist =  selectedChats.value.find((c) => c.chatId === chat.chatId);
+  if(exist) {
+    return true 
+  }
+
+  return false
+}
+
 
 
 </script>
@@ -94,7 +128,7 @@ const sendVideo = async (chatId, video) => {
             <!-- Parent Checkbox with Refresh Button -->
             <div class="flex items-center gap-2">
                 <label class="flex items-center gap-2 font-medium">
-                    <input v-model="telegramChecked" type="checkbox" class="scale-125" /> 
+                    <input v-model="isTelegramChecked" type="checkbox" class="scale-125" @click="toggleAllChats"/> 
                     <Icon name="uil:telegram" style="color: inherit" class="scale-125" />
                     Telegram ({{ bot.username ?? '' }})
 
@@ -123,6 +157,7 @@ const sendVideo = async (chatId, video) => {
                 <input
                   type="checkbox"
                   :value="chat.id"
+                  :checked="isSelected(chat)"
                   @click="toggleChat(chat)"
                 />
                 {{ chat.title }}
@@ -148,6 +183,7 @@ const sendVideo = async (chatId, video) => {
         <p>{{ mediaStore.selectedVideos.length }}</p>
         <p>chats selected</p>
         <p>{{ selectedChats.length }}</p>
+        <p> {{ selectedChats }}</p>
 
       <!-- <button type="button" @click="sendPhotos">SEND TO TELEGRAM</button> -->
 
@@ -156,9 +192,9 @@ const sendVideo = async (chatId, video) => {
           type="button"
           class="bg-blue-500 px-[50px] h-[40px] text-white rounded-md disabled:bg-gray-400 disabled:cursor-not-allowed"
           @click="onClicked"
-          :disabled="isPosting"
+          :disabled="isSending"
         >
-          <span > Post to Telegram </span>
+          <span > {{ isSending ? "Posting..." : "Post to Telegram"}} </span>
         </button>
       </MediaPostButton>
 
