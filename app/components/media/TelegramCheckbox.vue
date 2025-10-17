@@ -210,18 +210,7 @@ const isSelected = (chat) => {
           </div>
         </div>
 
-        <p>media store</p>
-        <p>photos</p>
-        <p>{{ mediaStore.selectedPhotos.length }}</p>
-                <p>videos</p>
-        <p>{{ mediaStore.selectedVideos.length }}</p>
-        <p>chats selected</p>
-        <p>{{ selectedChats.length }}</p>
-        <p> {{ selectedChats }}</p>
-
-        <p>{{ mediaStore.activeText }}</p>
-        <p>{{  }}</p>
-
+      
       <!-- <button type="button" @click="sendPhotos">SEND TO TELEGRAM</button> -->
 
       <MediaPostButton>
