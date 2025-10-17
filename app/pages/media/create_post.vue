@@ -585,6 +585,11 @@ const lastPostResult = ref(null); // Store the last successful post result
 
 const mediaStore = useMediaStore()
 
+watch(postMessage, (newMessage, oldMessage) => {
+  mediaStore.activeText = newMessage;
+})
+
+
 function showPopup(message, title = "Notification") {
   popupMessage.value = message;
   popupTitle.value = title;

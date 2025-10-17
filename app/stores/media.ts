@@ -7,6 +7,7 @@ export const useMediaStore = defineStore('mediaStore', () => {
         selectedVideos.value = [];
     }
 
+    const activeText = ref('');
     const selectedPhotos = ref([]);
     const selectedVideos = ref([]);
 
@@ -25,6 +26,7 @@ export const useMediaStore = defineStore('mediaStore', () => {
         telegramChecked,
         selectedPhotos,
         selectedVideos,
+        activeText,
         clearAllMedia,
         removeMedia
     }

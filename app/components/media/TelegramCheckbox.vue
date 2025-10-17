@@ -9,6 +9,13 @@ onMounted(()=> {
   selectedChats.value = [];
 })
 
+const canPost = computed(() => {
+  return selectedChats.value.length > 0 
+  && (mediaStore.activeText.length > 0 
+      || mediaStore.selectedPhotos.length > 0 
+      || mediaStore.selectedPhotos.length > 0
+    )
+})
 
 const toggleChat = (chat) => {
   const index = selectedChats.value.findIndex(c => c.chatId === chat.chatId)
@@ -92,10 +99,37 @@ const sendVideo = async (chatId, video) => {
       }
 }
 
+const sendMessage = async () => {
+      console.log("SENDING MESSAGE")
+      const formData = new FormData()
+
+
+      const chatIds = selectedChats.value.map((c) => c.chatId);
+
+      
+      console.log(formData)
+      try {
+        const res = await $fetch('/api/telegram-bot/send-message-to-chats', {
+          method: 'POST',
+          body: {
+            chatIds: chatIds,
+            message: mediaStore.activeText
+          },
+        });
+        console.log('Response:', res);
+      } catch (err) {
+        console.error('Error sending photos:', err);
+      }
+}
+
 const onClicked = async () => {
   if(isSending.value) return; 
 
   isSending.value = true;
+
+  if(mediaStore.activeText.length > 0) {
+    await sendMessage()
+  }
   
   if(mediaStore.selectedPhotos.length > 0) {
     await sendPhotos()
@@ -185,6 +219,9 @@ const isSelected = (chat) => {
         <p>{{ selectedChats.length }}</p>
         <p> {{ selectedChats }}</p>
 
+        <p>{{ mediaStore.activeText }}</p>
+        <p>{{  }}</p>
+
       <!-- <button type="button" @click="sendPhotos">SEND TO TELEGRAM</button> -->
 
       <MediaPostButton>
@@ -192,7 +229,7 @@ const isSelected = (chat) => {
           type="button"
           class="bg-blue-500 px-[50px] h-[40px] text-white rounded-md disabled:bg-gray-400 disabled:cursor-not-allowed"
           @click="onClicked"
-          :disabled="isSending"
+          :disabled="isSending || !canPost"
         >
           <span > {{ isSending ? "Posting..." : "Post to Telegram"}} </span>
         </button>
