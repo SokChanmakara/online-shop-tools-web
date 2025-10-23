@@ -1,8 +1,9 @@
 import { defineStore } from "pinia";
+import { ref } from "vue";
 
 export const useOrderStore = defineStore("order", () => {
   // const order = ref<CreateOrderDto[]> ([])
-  const order = ref([]);
+  const orders = ref([]);
 
-  return { order };
+  return { orders };
 });

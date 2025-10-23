@@ -1,8 +1,14 @@
 import { defineStore } from "pinia";
+import { ref } from "vue";
 
 export const useBuyerStore = defineStore("buyer", () => {
-  // const buyer = ref<CreateBuyerDto[]> ([])
-  const buyer = ref([]);
+  // Store for a single buyer object
+  const buyer = ref({});
+  
+  // Method to set buyer data
+  const setBuyer = (buyerData) => {
+    buyer.value = buyerData;
+  };
 
-  return { buyer };
+  return { buyer, setBuyer };
 });

@@ -298,7 +298,7 @@
             <span
               v-if="
                 cache.getMessages(
-                  props.buyer.conversationId || props.buyer.conversation_id
+                  buyer.conversationId || buyer.conversation_id
                 )
               "
               class="text-blue-600 text-xs flex items-center gap-1"
@@ -934,10 +934,10 @@ import { useCache } from "~/composables/useCache";
 import { useBuyerCardCache } from "~/composables/useBuyerCardCache";
 import { useBuyers } from "~/composables/useBuyers";
 
-// const props = defineProps({
-//   buyer: { type: Object, required: true },
-//   orders: { type: Object, required: true },
-// });
+const props = defineProps({
+  buyer: { type: Object, required: true },
+  orders: { type: Array, default: () => [] },
+});
 
 // Add reactive debugging in development
 if (process.dev) {
@@ -955,22 +955,6 @@ if (process.dev) {
 }
 
 defineEmits(["contact"]);
-const buyerStore = useBuyerStore();
-const orderStore = useOrderStore();
-
-const { buyer } = storeToRefs(buyerStore);
-const { orders } = storeToRefs(orderStore);
-
-const {
-  data: buyerData,
-  error: buyerError,
-  execute: fetchBuyer,
-} = useFetch("/api/analyzed-messages", { method: "GET" });
-const {
-  data: ordersData,
-  error: ordersError,
-  execute: fetchOrders,
-} = useFetch("/api/orders", { method: "GET" });
 
 // Modal state for showing all messages
 const showAllMessages = ref(false);
@@ -1001,38 +985,38 @@ const { formatTimestamp, getIntentColor, getIntentIcon } = useBuyers();
 const cardBorderClass = computed(() => {
   // Check if AI analyzed data is complete
   const hasAnalyzedData =
-    buyer.value.product && buyer.value.analyzedName && buyer.value.location;
+    props.buyer.product && props.buyer.analyzedName && props.buyer.location;
   return hasAnalyzedData ? "border-complete" : "border-incomplete";
 });
 
 const statusClass = computed(() => {
   const hasAnalyzedData =
-    buyer.value.product && buyer.value.analyzedName && buyer.value.location;
+    props.buyer.product && props.buyer.analyzedName && props.buyer.location;
   return hasAnalyzedData ? "status-complete" : "status-incomplete";
 });
 
 const statusIcon = computed(() => {
   const hasAnalyzedData =
-    buyer.value.product && buyer.value.analyzedName && buyer.value.location;
+    props.buyer.product && props.buyer.analyzedName && props.buyer.location;
   return hasAnalyzedData ? "mdi:check-circle" : "mdi:alert-circle";
 });
 
 // Intent-based styling
 const intentClass = computed(() => {
-  return getIntentColor(buyer.value.intention);
+  return getIntentColor(props.buyer.intention);
 });
 
 const intentIcon = computed(() => {
-  return getIntentIcon(buyer.value.intention);
+  return getIntentIcon(props.buyer.intention);
 });
 
 // Username extraction
 const username = computed(() => {
   // Extract username from buyerName or provide fallback
-  if (buyer.value.buyerName && buyer.value.buyerName.includes(" ")) {
-    return buyer.value.buyerName.toLowerCase().replace(/\s+/g, "_");
+  if (props.buyer.buyerName && props.buyer.buyerName.includes(" ")) {
+    return props.buyer.buyerName.toLowerCase().replace(/\s+/g, "_");
   }
-  return buyer.value.buyerName?.toLowerCase() || "unknown_user";
+  return props.buyer.buyerName?.toLowerCase() || "unknown_user";
 });
 
 // Buyer display information - prioritize actual social media data
@@ -1611,14 +1595,14 @@ function adjustTextareaHeight() {
 function addProduct(index) {
   // In a real app, this would open a modal or form to add product info
   console.log("Add product information for:", buyerDisplayName.value);
-  console.log("Add product information for:", buyer.value.buyerName);
+  console.log("Add product information for:", props.buyer.buyerName);
   // You could emit an event to parent component
   // $emit('add-product', props.buyer);
 }
 
 function addQuantity(index) {
   // In a real app, this would open a modal or form to add product info
-  console.log("Add quantity information for:", buyer.value.buyerName);
+  console.log("Add quantity information for:", props.buyer.buyerName);
   // You could emit an event to parent component
   // $emit('add-product', props.buyer);
 }
@@ -1626,7 +1610,7 @@ function addQuantity(index) {
 function addLocation() {
   // In a real app, this would open a modal or form to add location info
   console.log("Add location information for:", buyerDisplayName.value);
-  console.log("Add location information for:", buyer.value.buyerName);
+  console.log("Add location information for:", props.buyer.buyerName);
   // You could emit an event to parent component
   // $emit('add-location', props.buyer);
 }
@@ -1634,7 +1618,7 @@ function addLocation() {
 function addPhone() {
   // In a real app, this would open a modal or form to add phone info
   console.log("Add phone information for:", buyerDisplayName.value);
-  console.log("Add phone information for:", buyer.value.buyerName);
+  console.log("Add phone information for:", props.buyer.buyerName);
   // You could emit an event to parent component
   // $emit('add-phone', props.buyer);
 }
@@ -1984,17 +1968,9 @@ onMounted(async () => {
     );
     fetchRealMessages();
   }
-  await fetchBuyer();
-  if (buyerData.value) buyer.value = buyerData.value;
-  if (buyerError.value) console.error("Buyer fetch error:", buyerError.value);
 
-  await fetchOrders();
-  if (ordersData.value) orders.value = ordersData.value;
-  if (ordersError.value)
-    console.error("Orders fetch error:", ordersError.value);
-
-  console.log("Buyer:", buyer.value);
-  console.log("Orders:", orders.value);
+  console.log("Buyer:", props.buyer);
+  console.log("Orders:", props.orders);
 });
 
 onUnmounted(() => {
