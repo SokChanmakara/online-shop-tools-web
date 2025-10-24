@@ -956,6 +956,85 @@ if (process.dev) {
 
 defineEmits(["contact"]);
 
+// Message templates data
+const messageTemplates = ref([
+  {
+    id: 1,
+    title: "Greeting",
+    category: "Welcome",
+    message:
+      "Hello! Thank you for your interest in our products. How can I help you today?",
+  },
+  {
+    id: 2,
+    title: "Product Information",
+    category: "Sales",
+    message:
+      "I'd be happy to provide more details about this product. What specific information would you like to know?",
+  },
+  {
+    id: 3,
+    title: "Inquire Product Information",
+    category: "Info",
+    message: "Hello, Can I Confirm what product you prefer?",
+  },
+  {
+    id: 4,
+    title: "Inquire Location Information",
+    category: "Info",
+    message: "Hello, Can you provide us the location?",
+  },
+  {
+    id: 5,
+    title: "Inquire PhoneNumber Information",
+    category: "Info",
+    message: "Hello, Can you provide me your phone number?",
+  },
+  {
+    id: 6,
+    title: "Price Inquiry",
+    category: "Sales",
+    message:
+      "Thank you for your inquiry! The current price for this item is [PRICE]. Would you like to know about any special offers?",
+  },
+  {
+    id: 7,
+    title: "Availability Check",
+    category: "Inventory",
+    message:
+      "Let me check the availability for you. This item is currently in stock and ready for immediate shipping.",
+  },
+  {
+    id: 8,
+    title: "Shipping Information",
+    category: "Logistics",
+    message:
+      "We offer free shipping for orders over $20. The prices vary base on the location.",
+  },
+  {
+    id: 9,
+    title: "Payment Options",
+    category: "Sales",
+    message:
+      "We accept various payment methods including Cash, and bank transfers. Which would you prefer?",
+  },
+  {
+    id: 10,
+    title: "Thank You",
+    category: "Support",
+    message:
+      "Thank you for choosing us! If you have any questions or need assistance, please don't hesitate to ask.",
+  },
+  {
+    id: 11,
+    title: "Follow Up",
+    category: "Support",
+    message:
+      "Hi! I wanted to follow up on your recent inquiry. Do you need any additional information to help with your decision?",
+  },
+]);
+
+
 // Modal state for showing all messages
 const showAllMessages = ref(false);
 const showMessageTemplate = ref(false);

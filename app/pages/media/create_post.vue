@@ -33,11 +33,11 @@
             </button>
           </div>
           <!-- Case 1: exactly 2 images -->
-          <div v-if="previews_images.length === 2" class="w-full flex gap-2">
+          <div v-if="previews_images.length === 2" class="w-full flex gap-3">
             <div
               v-for="(media, i) in previews_images"
               :key="i"
-              class="relative w-1/2"
+              class="relative flex-1 group overflow-hidden rounded-xl bg-gray-50"
             >
               <!-- Image preview -->
               <img
@@ -45,14 +45,14 @@
                 :src="media"
                 @click="openModal(i)"
                 alt="post image"
-                class="w-full h-128 object-cover rounded-lg shadow cursor-pointer"
+                class="w-full h-auto min-h-[200px] max-h-[400px] object-contain shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer transform group-hover:scale-[1.02]"
               />
               <!-- Video preview -->
               <video
                 v-else-if="fileTypes[i] === 'video'"
                 :src="media"
                 @click="openModal(i)"
-                class="w-full h-128 object-cover rounded-lg shadow cursor-pointer"
+                class="w-full h-auto min-h-[200px] max-h-[400px] object-contain shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-gray-900"
                 controls
                 preload="metadata"
               >
@@ -60,7 +60,7 @@
               </video>
               <button
                 @click="removeMedia(i)"
-                class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
+                class="absolute top-3 right-3 bg-red-500 text-white rounded-full w-8 h-8 flex items-center justify-center text-lg hover:bg-red-600 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
               >
                 ×
               </button>
@@ -70,7 +70,7 @@
           <!-- Case 2: 1 image -->
           <div
             v-else-if="previews_images.length === 1"
-            class="inline-block relative"
+            class="relative group max-w-full"
           >
             <!-- Image preview -->
             <img
@@ -78,7 +78,7 @@
               :src="previews_images[0]"
               @click="openModal(0)"
               alt="post image"
-              class="w-20 h-20 rounded-lg shadow cursor-pointer object-cover"
+              class="w-full h-auto max-h-[600px] object-contain rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer transform group-hover:scale-[1.01] bg-gradient-to-br from-gray-50 to-gray-100"
             />
 
             <!-- Video preview -->
@@ -86,7 +86,7 @@
               v-else-if="fileTypes[0] === 'video'"
               :src="previews_images[0]"
               @click="openModal(0)"
-              class="w-64 h-40 rounded-lg shadow cursor-pointer object-cover"
+              class="w-full h-auto max-h-[600px] rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer bg-gray-900"
               controls
               preload="metadata"
             >
@@ -96,7 +96,7 @@
             <!-- Remove button -->
             <button
               @click="removeMedia(0)"
-              class="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-600 shadow"
+              class="absolute top-3 right-3 bg-red-500 text-white rounded-full w-8 h-8 flex items-center justify-center text-lg hover:bg-red-600 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
             >
               ×
             </button>
@@ -122,27 +122,27 @@
 
             <!-- Remaining images -->
             <div
-              class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 w-full mx-auto"
+              class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 w-full mx-auto"
             >
               <div
-                v-for="(media, i) in previews_images.slice(1, 5)"
+                v-for="(media, i) in previews_images.slice(0, 8)"
                 :key="i"
-                class="relative"
+                class="relative group aspect-square"
               >
                 <!-- Image preview -->
                 <img
-                  v-if="fileTypes[i + 1] === 'image'"
+                  v-if="fileTypes[i] === 'image'"
                   :src="media"
                   alt="post image"
-                  class="w-full h-40 object-cover rounded-lg shadow cursor-pointer"
-                  @click="openModal(i + 1)"
+                  class="w-full h-full object-cover rounded-xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer transform group-hover:scale-105"
+                  @click="openModal(i)"
                 />
                 <!-- Video preview -->
                 <video
-                  v-else-if="fileTypes[i + 1] === 'video'"
+                  v-else-if="fileTypes[i] === 'video'"
                   :src="media"
-                  class="w-full h-40 object-cover rounded-lg shadow cursor-pointer"
-                  @click="openModal(i + 1)"
+                  class="w-full h-full object-cover rounded-xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer"
+                  @click="openModal(i)"
                   preload="metadata"
                   muted
                 >
@@ -152,30 +152,30 @@
                 <!-- Remove button -->
                 <button
                   type="button"
-                  @click="removeMedia(i + 1)"
-                  class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
+                  @click="removeMedia(i)"
+                  class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-base hover:bg-red-600 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
                 >
                   ×
                 </button>
 
                 <!-- Video play icon overlay for videos in grid -->
                 <div
-                  v-if="fileTypes[i + 1] === 'video'"
+                  v-if="fileTypes[i] === 'video'"
                   class="absolute inset-0 flex items-center justify-center pointer-events-none"
                 >
-                  <div class="bg-black bg-opacity-50 rounded-full p-2">
-                    <Icon name="majesticons:play" class="w-6 h-6 text-white" />
+                  <div class="bg-black bg-opacity-60 rounded-full p-3 group-hover:bg-opacity-75 transition-all duration-200">
+                    <Icon name="majesticons:play" class="w-8 h-8 text-white" />
                   </div>
                 </div>
 
                 <!-- Overlay if more remain -->
                 <div
-                  v-if="i === 3 && previews_images.length > 5"
-                  class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-lg cursor-pointer"
-                  @click="openModal(i + 1)"
+                  v-if="i === 7 && previews_images.length > 8"
+                  class="absolute inset-0 bg-gradient-to-br from-black/70 to-black/50 flex items-center justify-center rounded-xl cursor-pointer backdrop-blur-sm group-hover:from-black/80 group-hover:to-black/60 transition-all duration-300"
+                  @click="openModal(i)"
                 >
-                  <span class="text-white text-lg font-semibold">
-                    +{{ previews_images.length - 5 }}
+                  <span class="text-white text-2xl font-bold">
+                    +{{ previews_images.length - 8 }}
                   </span>
                 </div>
               </div>
@@ -239,7 +239,7 @@
 
         
       </div>
-      <MediaTelegramCheckbox/>
+      <!-- <MediaTelegramCheckbox/> -->
 
       
       <!-- Success message with Facebook link -->
@@ -377,22 +377,22 @@
           <!-- Post Images -->
           <div class="mb-4" v-if="previews_images.length > 0">
             <!-- Case 1: exactly 2 images -->
-            <div v-if="previews_images.length === 2" class="w-full flex gap-2">
-              <div v-for="(media, i) in previews_images" :key="i" class="w-1/2">
+            <div v-if="previews_images.length === 2" class="w-full flex gap-3">
+              <div v-for="(media, i) in previews_images" :key="i" class="flex-1 group relative overflow-hidden rounded-lg bg-gray-50">
                 <!-- Image preview -->
                 <img
                   v-if="fileTypes[i] === 'image'"
                   :src="media"
                   @click="openModal(i)"
                   alt="post image"
-                  class="w-full h-32 object-cover rounded-lg shadow cursor-pointer"
+                  class="w-full h-auto min-h-[150px] max-h-[350px] object-contain shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer transform group-hover:scale-[1.02]"
                 />
                 <!-- Video preview -->
                 <video
                   v-else-if="fileTypes[i] === 'video'"
                   :src="media"
                   @click="openModal(i)"
-                  class="w-full h-32 object-cover rounded-lg shadow cursor-pointer"
+                  class="w-full h-auto min-h-[150px] max-h-[350px] object-contain shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer bg-gray-900"
                   controls
                   preload="metadata"
                 >
@@ -404,7 +404,7 @@
             <!-- Case 2: 1 image -->
             <div
               v-else-if="previews_images.length === 1"
-              class="w-full flex items-center justify-center"
+              class="w-full flex items-center justify-center group"
             >
               <!-- Image preview -->
               <img
@@ -412,14 +412,14 @@
                 :src="previews_images[0]"
                 @click="openModal(0)"
                 alt="post image"
-                class="w-full h-40 rounded-lg shadow cursor-pointer object-cover"
+                class="w-full max-h-[500px] rounded-lg shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer object-contain transform group-hover:scale-[1.01] bg-gray-50"
               />
               <!-- Video preview -->
               <video
                 v-else-if="fileTypes[0] === 'video'"
                 :src="previews_images[0]"
                 @click="openModal(0)"
-                class="w-full h-40 rounded-lg shadow cursor-pointer"
+                class="w-full max-h-[500px] rounded-lg shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer bg-gray-900"
                 controls
                 preload="metadata"
               >
@@ -428,27 +428,27 @@
             </div>
 
             <!-- Case 3: > 2 images -->
-            <div v-else class="w-full flex flex-col items-start gap-4">
+            <div v-else class="w-full flex flex-col items-start gap-3">
               <!-- Grid of images -->
               <div class="grid grid-cols-2 md:grid-cols-3 gap-2 w-full">
                 <div
                   v-for="(media, i) in previews_images.slice(0, 6)"
                   :key="i"
-                  class="relative"
+                  class="relative group aspect-square"
                 >
                   <!-- Image preview -->
                   <img
                     v-if="fileTypes[i] === 'image'"
                     :src="media"
                     alt="post image"
-                    class="w-full h-24 object-cover rounded-lg shadow cursor-pointer"
+                    class="w-full h-full object-cover rounded-lg shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform group-hover:scale-105"
                     @click="openModal(i)"
                   />
                   <!-- Video preview -->
                   <video
                     v-else-if="fileTypes[i] === 'video'"
                     :src="media"
-                    class="w-full h-24 object-cover rounded-lg shadow cursor-pointer"
+                    class="w-full h-full object-cover rounded-lg shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer"
                     @click="openModal(i)"
                     preload="metadata"
                     muted
@@ -461,10 +461,10 @@
                     v-if="fileTypes[i] === 'video'"
                     class="absolute inset-0 flex items-center justify-center pointer-events-none"
                   >
-                    <div class="bg-black bg-opacity-50 rounded-full p-1">
+                    <div class="bg-black bg-opacity-60 rounded-full p-2 group-hover:bg-opacity-75 transition-all duration-200">
                       <Icon
                         name="majesticons:play"
-                        class="w-4 h-4 text-white"
+                        class="w-5 h-5 text-white"
                       />
                     </div>
                   </div>
@@ -472,10 +472,10 @@
                   <!-- Overlay if more remain -->
                   <div
                     v-if="i === 5 && previews_images.length > 6"
-                    class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-lg cursor-pointer"
+                    class="absolute inset-0 bg-gradient-to-br from-black/70 to-black/50 flex items-center justify-center rounded-lg cursor-pointer backdrop-blur-sm group-hover:from-black/80 group-hover:to-black/60 transition-all duration-300"
                     @click="openModal(i)"
                   >
-                    <span class="text-white text-sm font-semibold">
+                    <span class="text-white text-lg font-bold">
                       +{{ previews_images.length - 6 }}
                     </span>
                   </div>
