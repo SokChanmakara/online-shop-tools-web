@@ -187,9 +187,10 @@ const isSelected = (chat) => {
                 <label class="flex items-center gap-2 font-medium">
                     <input v-model="isTelegramChecked" type="checkbox" class="scale-125" @click="toggleAllChats"/> 
                     <Icon name="uil:telegram" style="color: inherit" class="scale-125" />
-                    Telegram ({{ bot.username ?? '' }})
-
-                    {{ telegramChecked }}
+                    Telegram ({{ bot?.username ?? '' }})
+                    <span v-if="selectedChats.length > 0" class="text-sm text-blue-600">
+                      ({{ selectedChats.length }} selected)
+                    </span>
                 </label>
             </div>
 

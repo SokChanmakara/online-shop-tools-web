@@ -27,6 +27,13 @@ const allSelected = computed(() => {
   );
 });
 
+const isIndeterminate = computed(() => {
+  return (
+    selectedPages.value.length > 0 &&
+    selectedPages.value.length < pages.value.length
+  );
+});
+
 // Computed property to get the selected page for preview
 const selectedPage = computed(() => {
   if (selectedPages.value.length === 1) {
