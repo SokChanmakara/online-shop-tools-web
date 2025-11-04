@@ -220,21 +220,24 @@
         </div>
 
         <MediaFacebookCheckbox v-model:selected-pages="selectedPages"/>
-        <MediaSocialCheckbox icon="uil:instagram" title="Instagram" />
-        <MediaSocialCheckbox icon="uil:youtube" title="Tiktok" />
+        <MediaSocialCheckbox icon="uil:instagram" title="Instagram" :disabled="true" />
+        <MediaSocialCheckbox icon="uil:youtube" title="Tiktok" :disabled="true" />
+        <MediaTelegramCheckbox ref="telegramCheckboxRef" v-model:selected-chats="selectedTelegramChats"/>
       </form>
       <div class="flex justify-center mt-10">
         <!-- Right: Post button -->
         <button
           type="button"
           class="bg-blue-500 px-[50px] h-[40px] text-white rounded-md disabled:bg-gray-400 disabled:cursor-not-allowed"
-          @click="postToSelectedPages"
+          @click="postToAll"
           :disabled="isPosting"
         >
           <span v-if="isPosting"> Posting... </span>
-          <span v-else-if="selectedPages.length === 0"> Post </span>
-          <span v-else-if="selectedPages.length === 1"> Post to 1 page </span>
-          <span v-else> Post to {{ selectedPages.length }} pages </span>
+          <span v-else-if="totalSelectedPlatforms === 0"> Post </span>
+          <span v-else-if="totalSelectedPlatforms === 1"> 
+            Post to 1 {{ getSinglePlatformName() }}
+          </span>
+          <span v-else> Post to {{ totalSelectedPlatforms }} platforms </span>
         </button>
 
         
@@ -628,6 +631,25 @@ const attatchimage = () => {
 // Facebook pages management
 const {pages, selectedPages, isLoading, error, loadPages} = useFacebookPages();
 
+// Telegram chats management
+const selectedTelegramChats = ref([]);
+const telegramCheckboxRef = ref(null);
+
+// Calculate total selected platforms
+const totalSelectedPlatforms = computed(() => {
+  let count = 0;
+  if (selectedPages.value.length > 0) count += selectedPages.value.length;
+  if (selectedTelegramChats.value.length > 0) count += selectedTelegramChats.value.length;
+  return count;
+});
+
+// Get single platform name
+const getSinglePlatformName = () => {
+  if (selectedPages.value.length === 1) return 'Facebook page';
+  if (selectedTelegramChats.value.length === 1) return 'Telegram chat';
+  return 'platform';
+};
+
 // Load pages when component mounts
 onMounted(async () => {
   await loadPages();
@@ -648,18 +670,17 @@ function getPageName(pageId) {
 }
 
 
-
-// Post to selected pages
-async function postToSelectedPages() {
+// Post to all selected platforms (Facebook + Telegram)
+async function postToAll() {
   if (typeof window === "undefined") return;
 
   try {
     isPosting.value = true;
-    lastPostResult.value = null; // Clear previous result
+    lastPostResult.value = null;
 
     // Validate inputs
-    if (selectedPages.value.length === 0) {
-      showPopup("Please select at least one Social Media to post to.");
+    if (selectedPages.value.length === 0 && selectedTelegramChats.value.length === 0) {
+      showPopup("Please select at least one platform to post to.");
       return;
     }
 
@@ -668,10 +689,68 @@ async function postToSelectedPages() {
       return;
     }
 
+    let allResults = [];
+    let allErrors = [];
+
+    // Post to Facebook if pages are selected
+    if (selectedPages.value.length > 0) {
+      try {
+        const facebookResults = await postToSelectedPages();
+        if (facebookResults) {
+          allResults.push(...(facebookResults.successfulPosts || []));
+          allErrors.push(...(facebookResults.failedPosts || []));
+        }
+      } catch (err) {
+        console.error("Error posting to Facebook:", err);
+        allErrors.push({ platform: "Facebook", error: err.message });
+      }
+    }
+
+    // Post to Telegram if chats are selected
+    if (selectedTelegramChats.value.length > 0 && telegramCheckboxRef.value) {
+      try {
+        await telegramCheckboxRef.value.postToTelegram();
+        allResults.push({ platform: "Telegram", count: selectedTelegramChats.value.length });
+      } catch (err) {
+        console.error("Error posting to Telegram:", err);
+        allErrors.push({ platform: "Telegram", error: err.message });
+      }
+    }
+
+    // Show results
+    if (allResults.length > 0 && allErrors.length === 0) {
+      const totalPosts = allResults.reduce((sum, r) => sum + (r.count || 1), 0);
+      showPopup(`Successfully posted to ${totalPosts} platforms!`, "Success");
+      
+      // Clear form after successful posting
+      postMessage.value = "";
+      selectedFiles.value = [];
+      previews_images.value = [];
+      fileTypes.value = [];
+      selectedPages.value = [];
+      selectedTelegramChats.value = [];
+    } else if (allResults.length > 0 && allErrors.length > 0) {
+      showPopup(`Posted to some platforms. ${allErrors.length} failed.`, "Partial Success");
+    } else if (allErrors.length > 0) {
+      showPopup(`Failed to post to all platforms.`, "Error");
+    }
+
+  } catch (err) {
+    console.error("Error posting:", err);
+    showPopup(`Error posting: ${err.message}`);
+  } finally {
+    isPosting.value = false;
+  }
+}
+
+// Post to selected Facebook pages (returns results for unified handling)
+async function postToSelectedPages() {
+  if (typeof window === "undefined") return null;
+
+  try {
     const user_token = FacebookAuthService.getToken();
     if (!user_token) {
-      showPopup("Please log in to Facebook first.");
-      return;
+      throw new Error("Please log in to Facebook first.");
     }
 
     const pagesData = await FacebookPostingService.getPages(user_token);
@@ -734,6 +813,11 @@ async function postToSelectedPages() {
             pageName: page.name,
             pageId: page.id,
           });
+          lastPostResult.value = {
+            ...postResult,
+            totalPosts: successfulPosts.length,
+            allResults: successfulPosts,
+          };
         }
         console.log(`Successfully posted to ${page.name}:`, postResult);
       } catch (pageError) {
@@ -745,50 +829,10 @@ async function postToSelectedPages() {
       }
     }
 
-    // Handle results
-    if (successfulPosts.length > 0) {
-      lastPostResult.value = {
-        ...successfulPosts[0],
-        totalPosts: successfulPosts.length,
-        allResults: successfulPosts,
-      };
-    }
-
-    // Show appropriate messages
-    if (successfulPosts.length > 0 && failedPosts.length === 0) {
-      // All succeeded
-      const successMessage =
-        successfulPosts.length === 1
-          ? "Post published successfully!"
-          : `Posts published successfully to all ${successfulPosts.length} pages!`;
-      showPopup(successMessage, "Success");
-    } else if (successfulPosts.length > 0 && failedPosts.length > 0) {
-      // Some succeeded, some failed
-      const message = `Posts published to ${successfulPosts.length} pages. ${
-        failedPosts.length
-      } failed: ${failedPosts.map((f) => f.pageName).join(", ")}`;
-      showPopup(message, "Partial Success");
-    } else if (failedPosts.length > 0) {
-      // All failed
-      const message = `Failed to post to all pages: ${failedPosts
-        .map((f) => `${f.pageName} (${f.error})`)
-        .join(", ")}`;
-      showPopup(message, "Error");
-    }
-
-    // Clear form after posting (only if at least one succeeded)
-    if (successfulPosts.length > 0) {
-      postMessage.value = "";
-      selectedFiles.value = [];
-      previews_images.value = [];
-      fileTypes.value = [];
-      selectedPages.value = [];
-    }
+    return { successfulPosts, failedPosts };
   } catch (err) {
-    console.error("Error posting to pages:", err);
-    showPopup(`Error posting: ${err.message}`);
-  } finally {
-    isPosting.value = false;
+    console.error("Error posting to Facebook pages:", err);
+    throw err;
   }
 }
 

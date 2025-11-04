@@ -3,7 +3,8 @@ const { data: bot, error: botError, pending: botPending } = await useFetch('/api
 const { data: chats, error, pending } = await useFetch('/api/telegram-bot/chats');
 
 
-const selectedChats = ref([]);
+const selectedChats = defineModel('selectedChats', { default: [] });
+
 // reset when refreshing the page
 onMounted(()=> {
   selectedChats.value = [];
@@ -46,6 +47,22 @@ const mediaStore = useMediaStore();
 const isTelegramChecked = computed(() => {
   return selectedChats.value.length > 0;
 })
+
+// Filter chats by type
+const groupChats = computed(() => {
+  if (!chats.value) return [];
+  return chats.value.filter(chat => chat.type === 'group' || chat.type === 'supergroup');
+});
+
+const privateChats = computed(() => {
+  if (!chats.value) return [];
+  return chats.value.filter(chat => chat.type === 'private');
+});
+
+const channelChats = computed(() => {
+  if (!chats.value) return [];
+  return chats.value.filter(chat => chat.type === 'channel');
+});
 
 
 
@@ -142,6 +159,12 @@ const onClicked = async () => {
   isSending.value = false;
 }
 
+// Expose the posting function to parent component
+defineExpose({
+  postToTelegram: onClicked,
+  hasSelectedChats: computed(() => selectedChats.value.length > 0)
+})
+
 const isSelected = (chat) => {
   const exist =  selectedChats.value.find((c) => c.chatId === chat.chatId);
   if(exist) {
@@ -174,7 +197,7 @@ const isSelected = (chat) => {
             <div class="ml-6 flex flex-col gap-1">
               <!-- Loading state -->
               <div v-if="pending" class="text-gray-500 text-sm">
-                Loading pages...
+                Loading chats...
               </div>
 
               <!-- Error state -->
@@ -182,24 +205,72 @@ const isSelected = (chat) => {
                 {{ error }}
               </div>
 
-              <!-- Pages list -->
-              <label
-                v-for="chat in chats"
-                :key="chat.id"
-                class="flex items-center gap-2"
-              >
-                <input
-                  type="checkbox"
-                  :value="chat.id"
-                  :checked="isSelected(chat)"
-                  @click="toggleChat(chat)"
-                />
-                {{ chat.title }}
-              </label>
+              <!-- Groups Section -->
+              <div v-if="groupChats.length > 0" class="mb-2">
+                <div class="text-xs font-semibold text-gray-600 mb-1">Groups ({{ groupChats.length }})</div>
+                <label
+                  v-for="chat in groupChats"
+                  :key="chat.chatId"
+                  class="flex items-center gap-2"
+                >
+                  <input
+                    type="checkbox"
+                    :value="chat.chatId"
+                    :checked="isSelected(chat)"
+                    @click="toggleChat(chat)"
+                  />
+                  <span class="flex items-center gap-1">
+                    <Icon name="mdi:account-group" class="w-4 h-4 text-blue-500" />
+                    {{ chat.title }}
+                  </span>
+                </label>
+              </div>
 
-              <!-- No pages message -->
+              <!-- Channels Section -->
+              <div v-if="channelChats.length > 0" class="mb-2">
+                <div class="text-xs font-semibold text-gray-600 mb-1">Channels ({{ channelChats.length }})</div>
+                <label
+                  v-for="chat in channelChats"
+                  :key="chat.chatId"
+                  class="flex items-center gap-2"
+                >
+                  <input
+                    type="checkbox"
+                    :value="chat.chatId"
+                    :checked="isSelected(chat)"
+                    @click="toggleChat(chat)"
+                  />
+                  <span class="flex items-center gap-1">
+                    <Icon name="mdi:bullhorn" class="w-4 h-4 text-purple-500" />
+                    {{ chat.title }}
+                  </span>
+                </label>
+              </div>
+
+              <!-- Private Chats Section -->
+              <div v-if="privateChats.length > 0">
+                <div class="text-xs font-semibold text-gray-600 mb-1">Private Chats ({{ privateChats.length }})</div>
+                <label
+                  v-for="chat in privateChats"
+                  :key="chat.chatId"
+                  class="flex items-center gap-2"
+                >
+                  <input
+                    type="checkbox"
+                    :value="chat.chatId"
+                    :checked="isSelected(chat)"
+                    @click="toggleChat(chat)"
+                  />
+                  <span class="flex items-center gap-1">
+                    <Icon name="mdi:account" class="w-4 h-4 text-green-500" />
+                    {{ chat.title }}
+                  </span>
+                </label>
+              </div>
+
+              <!-- No chats message -->
               <div
-                v-if="chats.length === 0"
+                v-if="chats && chats.length === 0"
                 class="text-gray-500 text-sm"
               >
                 No Chats available
@@ -209,19 +280,5 @@ const isSelected = (chat) => {
             
           </div>
         </div>
-
-      
-      <!-- <button type="button" @click="sendPhotos">SEND TO TELEGRAM</button> -->
-
-      <MediaPostButton>
-        <button
-          type="button"
-          class="bg-blue-500 px-[50px] h-[40px] text-white rounded-md disabled:bg-gray-400 disabled:cursor-not-allowed"
-          @click="onClicked"
-          :disabled="isSending || !canPost"
-        >
-          <span > {{ isSending ? "Posting..." : "Post to Telegram"}} </span>
-        </button>
-      </MediaPostButton>
 
 </template>
