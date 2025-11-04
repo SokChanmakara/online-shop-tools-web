@@ -169,245 +169,157 @@
       </div>
 
       <!-- No pages selected message -->
-      <div v-if="selectedPages.length === 0" class="text-center py-8">
+      <div v-if="selectedPages.length === 0 && selectedTelegramChats.length === 0" class="text-center py-8">
         <Icon
           name="line-md:account-alert"
           class="w-16 h-16 text-gray-400 mx-auto mb-4"
         />
-        <p class="text-gray-500 text-lg">No Pages Selected Yet</p>
+        <p class="text-gray-500 text-lg">No Social Media Selected Yet</p>
       </div>
 
       <!-- Single unified preview for all selected pages -->
       <div v-else class="space-y-6 relative">
-        <div
-          class="p-4 bg-white rounded-lg shadow border-l-4 border-blue-500 relative"
+        <!-- Facebook Preview -->
+        <AppSocialPreview
+          v-if="selectedPages.length > 0"
+          border-color="border-blue-500"
+          badge-color="bg-blue-500"
+          :post-message="postMessage"
+          :previews-images="previews_images"
+          :file-types="fileTypes"
+          :show-textarea="true"
+          :show-footer="true"
+          @update:post-message="postMessage = $event"
+          @attach-image="attatchimage"
+          @attach-video="attatchVideo"
+          @remove-media="removeMedia"
+          @clear-all-media="clearAllMedia"
+          @open-modal="openModal"
         >
-          <!-- Page counter badge -->
-          <div
-            v-if="selectedPages.length > 1"
-            class="absolute top-2 right-2 bg-blue-500 text-white text-xs px-2 py-1 rounded-full"
-          >
-            {{ selectedPages.length }} pages selected
-          </div>
-
-          <!-- Page Header -->
-          <div
-            class="flex items-center space-x-2 mb-4 pb-3 border-b border-gray-200"
-          >
-            <!-- Show first page's picture when only one page is selected -->
-            <img
-              v-if="selectedPages.length === 1"
-              :src="`https://graph.facebook.com/${selectedPages[0]}/picture?type=small`"
-              :alt="getPageName(selectedPages[0])"
-              class="w-10 h-10 rounded-full object-cover"
-              @error="handleImageError"
-            />
-            <div class="flex-1">
-              <p class="font-semibold text-gray-900">
-                <span v-if="isLoading" class="text-gray-400 animate-pulse"
-                  >Loading...</span
-                >
-                <span v-else-if="selectedPages.length === 1">{{
-                  getPageName(selectedPages[0])
-                }}</span>
-                <span v-else>{{ selectedPages.length }} Facebook Pages</span>
-              </p>
-              <div class="text-xs text-gray-500 mt-1">
-                <span v-if="selectedPages.length === 1">Facebook Page</span>
-                <div v-else class="flex flex-wrap gap-2 mt-1">
-                  <div
-                    v-for="pageId in selectedPages"
-                    :key="pageId"
-                    class="flex items-center gap-1.5 bg-gray-100 rounded-full px-2 py-1"
-                  >
-                    <img
-                      :src="`https://graph.facebook.com/${pageId}/picture?type=small`"
-                      :alt="getPageName(pageId)"
-                      class="w-5 h-5 rounded-full object-cover"
-                      @error="handleImageError"
-                    />
-                    <span class="text-xs">{{ getPageName(pageId) }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Post Content Preview -->
-          <!-- Post text -->
-          <!-- <div class="my-4" v-if="postMessage.trim()">
-            <p class="whitespace-pre-wrap text-gray-800">{{ postMessage }}</p>
-          </div> -->
-
-          <!-- Empty state when no content and preview text -->
-          <textarea
-            ref="textareaRef"
-            v-model="postMessage"
-            rows="1"
-            class="block p-2.5 w-full mb-2 text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 resize-none overflow-hidden"
-            placeholder="Write your thoughts here..."
-            @input="autoResize"
-          ></textarea>
-          <!-- <div
-            v-if="!postMessage.trim() && previews_images.length === 0"
-            class="my-4 p-4 border-2 border-dashed border-gray-300 rounded-lg text-center"
-          >
-            <p class="text-gray-500 text-sm">
-              you preview will show here
-            </p>
-          </div> -->
-
-          <!-- Post Images -->
-          <div class="mb-4" v-if="previews_images.length > 0">
-            <!-- Case 1: exactly 2 images -->
-            <div v-if="previews_images.length === 2" class="w-full flex gap-3">
-              <div
-                v-for="(media, i) in previews_images"
-                :key="i"
-                class="flex-1 group relative overflow-hidden rounded-lg bg-gray-50"
-              >
-                <!-- Remove button -->
-                <button
-                  type="button"
-                  @click="removeMedia(i)"
-                  class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-base hover:bg-red-600 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
-                >
-                  ×
-                </button>
-                <!-- Image preview -->
-                <img
-                  v-if="fileTypes[i] === 'image'"
-                  :src="media"
-                  @click="openModal(i)"
-                  alt="post image"
-                  class="w-full h-auto min-h-[150px] max-h-[350px] object-contain shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer transform group-hover:scale-[1.02]"
-                />
-                <!-- Video preview -->
-                <video
-                  v-else-if="fileTypes[i] === 'video'"
-                  :src="media"
-                  @click="openModal(i)"
-                  class="w-full h-auto min-h-[150px] max-h-[350px] object-contain shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer bg-gray-900"
-                  controls
-                  preload="metadata"
-                >
-                  Your browser does not support the video tag.
-                </video>
-              </div>
-            </div>
-
-            <!-- Case 2: 1 image -->
+          <!-- Badge slot -->
+          <template #badge>
             <div
-              v-else-if="previews_images.length === 1"
-              class="w-full flex items-center justify-center group relative"
+              v-if="selectedPages.length > 1"
+              class="absolute top-2 right-2 bg-blue-500 text-white text-xs px-2 py-1 rounded-full"
             >
-              <!-- Remove button -->
-              <button
-                type="button"
-                @click="removeMedia(0)"
-                class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-base hover:bg-red-600 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
-              >
-                ×
-              </button>
-              <!-- Image preview -->
-              <img
-                v-if="fileTypes[0] === 'image'"
-                :src="previews_images[0]"
-                @click="openModal(0)"
-                alt="post image"
-                class="w-full max-h-[500px] rounded-lg shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer object-contain transform group-hover:scale-[1.01] bg-gray-50"
-              />
-              <!-- Video preview -->
-              <video
-                v-else-if="fileTypes[0] === 'video'"
-                :src="previews_images[0]"
-                @click="openModal(0)"
-                class="w-full max-h-[500px] rounded-lg shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer bg-gray-900"
-                controls
-                preload="metadata"
-              >
-                Your browser does not support the video tag.
-              </video>
+              {{ selectedPages.length }} pages selected
             </div>
+          </template>
 
-            <!-- Case 3: > 2 images -->
-            <div v-else class="w-full flex flex-col items-start gap-3">
-              <!-- Grid of images -->
-              <button
-                @click="clearAllMedia"
-                type="button"
-                class="text-red-500 hover:text-red-700 text-sm underline"
-              >
-                Clear All Media
-              </button>
-              <div class="grid grid-cols-2 md:grid-cols-3 gap-2 w-full">
-                <div
-                  v-for="(media, i) in previews_images.slice(0, 6)"
-                  :key="i"
-                  class="relative group aspect-square"
-                >
-                  <!-- Image preview -->
-                  <button
-                    type="button"
-                    @click="removeMedia(i)"
-                    class="absolute top-2 right-2 bg-red-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-base hover:bg-red-600 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
-                  >
-                    ×
-                  </button>
-                  <img
-                    v-if="fileTypes[i] === 'image'"
-                    :src="media"
-                    alt="post image"
-                    class="w-full h-full object-cover rounded-lg shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer transform group-hover:scale-105"
-                    @click="openModal(i)"
-                  />
-                  <!-- Video preview -->
-                  <video
-                    v-else-if="fileTypes[i] === 'video'"
-                    :src="media"
-                    class="w-full h-full object-cover rounded-lg shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer"
-                    @click="openModal(i)"
-                    preload="metadata"
-                    muted
-                  >
-                    Your browser does not support the video tag.
-                  </video>
-
-                  <!-- Video play icon overlay for videos -->
-                  <div
-                    v-if="fileTypes[i] === 'video'"
-                    class="absolute inset-0 flex items-center justify-center pointer-events-none"
-                  >
+          <!-- Header slot -->
+          <template #header>
+            <div class="flex items-center space-x-2 mb-4 pb-3 border-b border-gray-200">
+              <!-- Show first page's picture when only one page is selected -->
+              <img
+                v-if="selectedPages.length === 1"
+                :src="`https://graph.facebook.com/${selectedPages[0]}/picture?type=small`"
+                :alt="getPageName(selectedPages[0])"
+                class="w-10 h-10 rounded-full object-cover"
+                @error="handleImageError"
+              />
+              <div class="flex-1">
+                <p class="font-semibold text-gray-900">
+                  <span v-if="isLoading" class="text-gray-400 animate-pulse">Loading...</span>
+                  <span v-else-if="selectedPages.length === 1">{{ getPageName(selectedPages[0]) }}</span>
+                  <span v-else>{{ selectedPages.length }} Facebook Pages</span>
+                </p>
+                <div class="text-xs text-gray-500 mt-1">
+                  <span v-if="selectedPages.length === 1">Facebook Page</span>
+                  <div v-else class="flex flex-wrap gap-2 mt-1">
                     <div
-                      class="bg-black bg-opacity-60 rounded-full p-2 group-hover:bg-opacity-75 transition-all duration-200"
+                      v-for="pageId in selectedPages"
+                      :key="pageId"
+                      class="flex items-center gap-1.5 bg-gray-100 rounded-full px-2 py-1"
                     >
-                      <Icon
-                        name="majesticons:play"
-                        class="w-5 h-5 text-white"
+                      <img
+                        :src="`https://graph.facebook.com/${pageId}/picture?type=small`"
+                        :alt="getPageName(pageId)"
+                        class="w-5 h-5 rounded-full object-cover"
+                        @error="handleImageError"
                       />
+                      <span class="text-xs">{{ getPageName(pageId) }}</span>
                     </div>
                   </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </AppSocialPreview>
 
-                  <!-- Overlay if more remain -->
-                  <div
-                    v-if="i === 5 && previews_images.length > 6"
-                    class="absolute inset-0 bg-gradient-to-br from-black/70 to-black/50 flex items-center justify-center rounded-lg cursor-pointer backdrop-blur-sm group-hover:from-black/80 group-hover:to-black/60 transition-all duration-300"
-                    @click="openModal(i)"
-                  >
-                    <span class="text-white text-lg font-bold">
-                      +{{ previews_images.length - 6 }}
-                    </span>
+        <!-- Telegram Preview -->
+        <AppSocialPreview
+          v-if="selectedTelegramChats.length > 0"
+          border-color="border-blue-400"
+          badge-color="bg-blue-400"
+          :post-message="postMessage"
+          :previews-images="previews_images"
+          :file-types="fileTypes"
+          :show-textarea="true"
+          :show-footer="true"
+          @update:post-message="postMessage = $event"
+          @attach-image="attatchimage"
+          @attach-video="attatchVideo"
+          @remove-media="removeMedia"
+          @clear-all-media="clearAllMedia"
+          @open-modal="openModal"
+        >
+          <!-- Badge slot -->
+          <template #badge>
+            <div
+              v-if="selectedTelegramChats.length > 1"
+              class="absolute top-2 right-2 bg-blue-400 text-white text-xs px-2 py-1 rounded-full"
+            >
+              {{ selectedTelegramChats.length }} chats selected
+            </div>
+          </template>
+
+          <!-- Header slot -->
+          <template #header>
+            <div class="flex items-center space-x-2 mb-4 pb-3 border-b border-gray-200">
+              <div class="w-10 h-10 rounded-full bg-blue-400 flex items-center justify-center">
+                <Icon name="uil:telegram" class="w-6 h-6 text-white" />
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-gray-900">
+                  <span v-if="selectedTelegramChats.length === 1">
+                    {{ selectedTelegramChats[0].title || 'Telegram Chat' }}
+                  </span>
+                  <span v-else>{{ selectedTelegramChats.length }} Telegram Chats</span>
+                </p>
+                <div class="text-xs text-gray-500 mt-1">
+                  <span v-if="selectedTelegramChats.length === 1">Telegram</span>
+                  <div v-else class="flex flex-wrap gap-2 mt-1">
+                    <div
+                      v-for="chat in selectedTelegramChats"
+                      :key="chat.chatId"
+                      class="flex items-center gap-1.5 bg-blue-50 rounded-full px-2 py-1"
+                    >
+                      <Icon 
+                        :name="chat.type === 'channel' ? 'mdi:bullhorn' : chat.type === 'group' || chat.type === 'supergroup' ? 'mdi:account-group' : 'mdi:account'" 
+                        class="w-4 h-4"
+                        :class="{
+                          'text-purple-500': chat.type === 'channel',
+                          'text-blue-500': chat.type === 'group' || chat.type === 'supergroup',
+                          'text-green-500': chat.type === 'private'
+                        }"
+                      />
+                      <span class="text-xs">{{ chat.title }}</span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          </template>
 
-          <!-- Post footer -->
-          <div
-            class="flex items-center justify-between mt-3 pt-3 border-t border-gray-200"
-          >
-            <div class="text-xs text-gray-500">Add to your post</div>
+          <!-- Footer slots -->
+          <template #footer-left>
+            <div class="text-xs text-gray-500 flex items-center gap-1">
+              <Icon name="uil:telegram" class="w-4 h-4 text-blue-400" />
+              <span>Add to your post</span>
+            </div>
+          </template>
+
+          <template #footer-right>
             <div class="text-xs text-gray-400">
               <div class="flex items-center gap-2">
                 <!-- Image Icon with Tooltip -->
@@ -438,15 +350,16 @@
                   />
                 </div>
 
-                <!-- Emoji Icon (no tooltip) -->
+                <!-- Emoji Icon -->
                 <Icon
                   name="ic:outline-emoji-emotions"
                   class="text-orange-500 w-8 h-8"
                 />
               </div>
             </div>
-          </div>
-        </div>
+          </template>
+        </AppSocialPreview>
+
         <!-- <div
           class="mb-4 flex items-center justify-between px-4 border-2 border-solid rounded-md"
         >
@@ -732,6 +645,10 @@ async function postToAll() {
       fileTypes.value = [];
       selectedPages.value = [];
       selectedTelegramChats.value = [];
+      
+      // Clear media store (important for Telegram)
+      mediaStore.clearAllMedia();
+      mediaStore.activeText = "";
     } else if (allResults.length > 0 && allErrors.length > 0) {
       showPopup(
         `Posted to some platforms. ${allErrors.length} failed.`,
