@@ -70,6 +70,7 @@
           <span>Filter</span>
         </button>
         <input
+          v-model="searchQuery"
           type="text"
           placeholder="Search chats..."
           class="px-3 py-1 border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -133,6 +134,7 @@ const buyers = ref([]);
 const loading = ref(false);
 const error = ref("");
 const currentFilter = ref("all");
+const searchQuery = ref("");
 
 // Computed statistics
 const stats = computed(() => getBuyerStats(groupedBuyers.value));
@@ -190,6 +192,15 @@ const filteredBuyers = computed(() => {
       buyer.pageId === selectedPageId.value || 
       buyer.socialPageId === selectedPageId.value
     );
+  }
+  
+  // Filter by search query (name)
+  if (searchQuery.value.trim()) {
+    const query = searchQuery.value.toLowerCase().trim();
+    filtered = filtered.filter((buyer) => {
+      const name = buyer.name || buyer.userName || buyer.customerName || '';
+      return name.toLowerCase().includes(query);
+    });
   }
   
   return filtered;
