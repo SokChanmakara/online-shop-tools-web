@@ -33,21 +33,29 @@
         </NuxtLink>
 
         <div class="space-y-2">
-          <NuxtLink
-            v-for="item in navigationItems"
-            :key="item.path"
-            :to="item.path"
-            @click="showMobileMenu = false"
-            class="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 gap-2"
-            :class="[
-              isCurrentRoute(item.path)
-                ? 'bg-blue-50 border-l-4 text-gray-900'
-                : 'text-white hover:bg-gray-50 hover:text-gray-900'
-            ]"
-          >
-            <Icon :name="item.icon" class="w-5 h-5 mr-3" />
-            {{ item.name }}
-          </NuxtLink>
+          <template v-for="item in navigationItems" :key="item.path">
+            <div
+              v-if="item.disabled"
+              class="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 gap-2 text-gray-400 cursor-not-allowed opacity-50"
+            >
+              <Icon :name="item.icon" class="w-5 h-5 mr-3" />
+              {{ item.name }}
+            </div>
+            <NuxtLink
+              v-else
+              :to="item.path"
+              @click="showMobileMenu = false"
+              class="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 gap-2"
+              :class="[
+                isCurrentRoute(item.path)
+                  ? 'bg-blue-50 border-l-4 text-gray-900'
+                  : 'text-white hover:bg-gray-50 hover:text-gray-900'
+              ]"
+            >
+              <Icon :name="item.icon" class="w-5 h-5 mr-3" />
+              {{ item.name }}
+            </NuxtLink>
+          </template>
         </div>
       </div>
 
@@ -120,16 +128,24 @@ const navigationItems = [
     path: '/media/create_post',
     icon: 'heroicons:document-text'
   },
-  // {
-  //   name: 'Analytics',
-  //   path: '/accounting/accounting_page',
-  //   icon: 'heroicons:chart-bar'
-  // },
-  // {
-  //   name: 'Delivery',
-  //   path: '/delivery/delivery_page',
-  //   icon: 'heroicons:truck'
-  // }
+  {
+    name: 'Accounting',
+    path: '/accounting/accounting_page',
+    icon: 'heroicons:chart-bar',
+    disabled: true
+  },
+  {
+    name: 'Delivery',
+    path: '/delivery/delivery_page',
+    icon: 'heroicons:truck',
+    disabled: true
+  },
+  {
+    name: 'Contact Supplier',
+    path: '//delivery_page',
+    icon: 'heroicons:phone',
+    disabled: true
+  }
 ]
 
 const toggleMobileMenu = () => {

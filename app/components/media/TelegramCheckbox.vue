@@ -34,7 +34,7 @@ const toggleAllChats = () => {
   if(selectedChats.value.length > 0 ) {
     selectedChats.value = [];
   } else {
-    selectedChats.value = [...chats.value];
+    selectedChats.value = Array.isArray(chats.value) ? [...chats.value] : [];
   }
 }
 
@@ -50,17 +50,17 @@ const isTelegramChecked = computed(() => {
 
 // Filter chats by type
 const groupChats = computed(() => {
-  if (!chats.value) return [];
+  if (!chats.value || !Array.isArray(chats.value)) return [];
   return chats.value.filter(chat => chat.type === 'group' || chat.type === 'supergroup');
 });
 
 const privateChats = computed(() => {
-  if (!chats.value) return [];
+  if (!chats.value || !Array.isArray(chats.value)) return [];
   return chats.value.filter(chat => chat.type === 'private');
 });
 
 const channelChats = computed(() => {
-  if (!chats.value) return [];
+  if (!chats.value || !Array.isArray(chats.value)) return [];
   return chats.value.filter(chat => chat.type === 'channel');
 });
 
