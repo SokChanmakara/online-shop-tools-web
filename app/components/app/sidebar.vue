@@ -25,9 +25,9 @@
       <div>
         <NuxtLink to="/" @click="showMobileMenu = false"> 
           <div class="flex justify-around p-5 mb-10">
-            <div>
+            <!-- <div>
               <Icon name="line-md:bluesky" class="w-14 h-14 text-blue-400" />
-            </div>
+            </div> -->
             <h1 class="text-light text-4xl self-center font-Poppins">SHOPPIO</h1>
           </div>
         </NuxtLink>

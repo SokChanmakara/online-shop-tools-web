@@ -72,12 +72,12 @@ const navItems = [
         <!-- Logo -->
         <div class="flex items-center gap-3 sm:gap-4 group">
           <!-- Logo -->
-          <div
+          <!-- <div
             class="text-primary h-10 w-10 sm:h-10 sm:w-10 flex-shrink-0 transition-transform group-hover:scale-110"
             aria-label="Shoppio Logo"
           >
             <Icon name="line-md:bluesky" class="w-full h-full" />
-          </div>
+          </div> -->
 
           <!-- Title -->
           <h1
